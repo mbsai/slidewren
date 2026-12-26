@@ -1,0 +1,60 @@
+"""Shared by the browser tests: opens Slidewren (once called Forma) the way a person would, from the file, with the network cut off unless asked."""
+import sys,pathlib,json,time
+HERE=pathlib.Path(__file__).parent;ROOT=HERE.parent.parent;FORMA=HERE.parent/'Slidewren.html'
+from browser import launch
+from playwright.sync_api import sync_playwright
+BENCH={n:HERE.parent/f'examples/{n}.html' for n in ['Campaign pitch','Hot weather','Investor pitch','Leaky model','Quarter review','Seat belts','Slow query review','Why we have seasons']}
+DECKS={**{p.stem:p for p in sorted((HERE/'decks').glob('*.html'))},**BENCH}
+def tab(g,name):
+    """the row of tools above the slide: edit, design or turns"""
+    if g.get_attribute(f'#tabs [data-t={name}]','aria-selected')!='true':g.click(f'#tabs [data-t={name}]')
+class Forma:
+    def __init__(s,b,offline=True,size=(1440,900)):
+        s.c=b.new_context(viewport={'width':size[0],'height':size[1]},accept_downloads=True,offline=offline and b.browser_type.name=='chromium');s.g=s.c.new_page();s.g.set_default_timeout(12000);s.errs=[]
+        s.g.add_init_script("if(window===top){window.formaTest=true}")
+        s.g.on('pageerror',lambda e:s.errs.append(str(e)[:300]));s.g.on('console',lambda m:m.type=='error' and 'forma' in m.text.lower() and s.errs.append(m.text[:300]))
+        s.net=[];s.g.on('request',lambda r:r.url.startswith('http') and s.net.append(r.url))
+        if offline:s.c.route('http://**/*',lambda r:r.abort());s.c.route('https://**/*',lambda r:r.abort())
+        s.g.goto(FORMA.as_uri())
+    def open(s,path,wait=True):
+        s.path=pathlib.Path(path);s.g.evaluate('window.__was=Forma.S.deck');s.g.set_input_files('#file',str(path))
+        s.g.wait_for_function("Forma.S.deck!==window.__was && Forma.S.list && !document.body.classList.contains('busy')",timeout=40000)
+        if wait:s.done()
+        return s
+    def done(s):s.g.wait_for_function("!document.body.classList.contains('looking')",timeout=60000)
+    def js(s,x,*a):return s.g.evaluate(x,*a)
+    def ask(s,what,data=None):return s.g.evaluate("([w,d])=>Forma.S.stage.ask(w,d||{})",[what,data])
+    def frame(s):
+        h=s.g.query_selector('#deck iframe.live:not(.behind)');return h.content_frame()
+    def at(s,x,y):
+        "a point on the deck, as a point on the screen"
+        r=s.g.evaluate("()=>{const r=Forma.S.stage.el.getBoundingClientRect();return [r.left,r.top,Forma.S.scale]}");return r[0]+x*r[2],r[1]+y*r[2]
+    def words(s,text,nth=0):
+        "middle of a piece of text that shows on the current slide"
+        return s.frame().evaluate("""([t,n])=>{const seen=e=>e.checkVisibility({opacityProperty:true,visibilityProperty:true});const L=[];const w=document.createTreeWalker(document.body,4);while(w.nextNode()){const x=w.currentNode;if(x.data.replace(/\\s+/g,' ').includes(t)&&seen(x.parentElement)&&!x.parentElement.closest('script,style')){const r=document.createRange();const i=Math.max(0,x.data.indexOf(t));r.setStart(x,i);r.setEnd(x,Math.min(x.data.length,i+t.length));const q=[...r.getClientRects()].find(q=>q.width>2&&q.left>=0&&q.top>=0&&q.right<=innerWidth+1&&q.bottom<=innerHeight+1);if(q)L.push([q.left+q.width/2,q.top+q.height/2])}}return L[n]||null}""",[text,nth])
+    def saved(s):
+        with s.g.expect_download() as d:s.g.click('#save')
+        return pathlib.Path(d.value.path()).read_bytes()
+    def settle(s,ms=120):s.g.wait_for_timeout(ms);s.g.wait_for_function("!document.querySelector('#deck .behind')",timeout=20000)
+def diff(a,b):
+    i=0;n=min(len(a),len(b))
+    while i<n and a[i]==b[i]:i+=1
+    x,y=len(a),len(b)
+    while x>i and y>i and a[x-1]==b[y-1]:x-=1;y-=1
+    return a[i:x],b[i:y]
+# The Safari engine writes to the real clipboard of the computer. A test gets one of its own instead, so what the person copied stays, and tests side by side do not mix.
+CLIP="(()=>{const get=()=>window.__clipGet(),set=(t,h)=>window.__clipSet(t||'',h||'');const c={writeText:async t=>{await set(t)},readText:async()=>(await get())[0],write:async L=>{const i=L[0],r=async k=>i.types.includes(k)?(await i.getType(k)).text():'';await set(await r('text/plain'),await r('text/html'))},read:async()=>[]};try{Object.defineProperty(navigator,'clipboard',{get:()=>c,configurable:true})}catch{}const own=e=>{if(!e.isTrusted)return;const a=document.activeElement,inp=/^(input|textarea)$/i.test(a?.tagName||''),d=new DataTransfer(),x=new ClipboardEvent(e.type,{clipboardData:d,bubbles:true,cancelable:true});e.preventDefault();e.stopImmediatePropagation();const go=e.target.dispatchEvent(x);const t=go?(inp?a.value.slice(a.selectionStart,a.selectionEnd):String(getSelection())):d.getData('text/plain');if(t)set(t,d.getData('text/html'));if(go&&t&&e.type==='cut')document.execCommand('delete')};addEventListener('copy',own,true);addEventListener('cut',own,true);addEventListener('paste',e=>{if(!e.isTrusted)return;e.preventDefault();e.stopImmediatePropagation();const el=e.target;get().then(([t,h])=>{const d=new DataTransfer();d.setData('text/plain',t);if(h)d.setData('text/html',h);if(el.dispatchEvent(new ClipboardEvent('paste',{clipboardData:d,bubbles:true,cancelable:true}))&&t)document.execCommand('insertText',false,t)})},true)})()"
+def private(b):
+    new=b.new_context
+    def make(**k):
+        c=new(**k);at=['',''];c.expose_function('__clipSet',lambda t,h:at.__setitem__(slice(None),[t,h]));c.expose_function('__clipGet',lambda:list(at));c.add_init_script(CLIP);return c
+    b.new_context=make;return b
+def run(f,name='chromium'):
+    import faulthandler;faulthandler.dump_traceback_later(100,exit=True)  # a test that hangs says where
+    with sync_playwright() as p:
+        b=launch(p,name)
+        if name=='webkit':private(b)
+        try:return f(b)
+        except Exception as e:
+            import traceback;t=traceback.extract_tb(e.__traceback__);print('WRONG stopped:',str(e).split('Call log')[0].strip()[:300],'|',next((x.line or '')[:260] for x in reversed(t) if 'tests/' in x.filename and 'lib.py' not in x.filename),flush=True);sys.exit(1)
+        finally:b.close()

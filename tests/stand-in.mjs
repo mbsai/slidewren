@@ -1,0 +1,7 @@
+// Pretends to be an AI service, so the launcher can be tested without one.  node --import ./tests/stand-in.mjs server.mjs
+globalThis.fetch = async (url, o = {}) => {
+  const key = o.headers['x-api-key'] || (o.headers.Authorization || '').replace('Bearer ', ''), json = (s, b) => new Response(JSON.stringify(b), { status: s, headers: { 'content-type': 'application/json' } })
+  if (key !== 'test-key') return json(401, { error: { message: 'bad key ' + key } }); if (url.endsWith('/models')) return json(200, { data: [{ id: 'gpt-stand-in', created: 1760000000 }, { id: 'text-embedding-9', created: 1770000000 }] })
+  const asked = JSON.parse(o.body).messages[0].content, words = asked.includes('hang') ? null : ['```html\n', '<div class="slide">', '<h2>Through the ', 'launcher</h2>', '</div>\n', '```'], e = new TextEncoder()
+  return new Response(new ReadableStream({ async start(c) { for (const w of words || ['a']) { c.enqueue(e.encode(`data: ${JSON.stringify({ choices: [{ delta: { content: w } }] })}\n\n`)); await new Promise((r) => setTimeout(r, 15)) } if (words) { c.enqueue(e.encode('data: {"choices":[{"delta":{},"finish_reason":"stop"}]}\n\ndata: [DONE]\n\n')); c.close() } else { const end = () => { console.log('STOPPED BY THE PAGE'); c.error(Error('aborted')) }; o.signal?.aborted ? end() : o.signal?.addEventListener('abort', end) } } }), { headers: { 'content-type': 'text/event-stream' } })
+}

@@ -1,0 +1,7 @@
+name: An idea
+description: What would make Slidewren better for you
+labels: [enhancement]
+body:
+  - type: textarea
+    attributes: { label: What do you want to do, description: "The task is more useful than the button." }
+    validations: { required: true }

@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Slidewren</title>
+<link rel="icon" href="data:image/svg+xml,/*icon*/">
+<style>/*css*/</style>
+</head>
+<body>
+<header id="top">
+  <div class="left"><button id="home" type="button" title="All decks">Slidewren</button><input id="name" aria-label="Name of this deck" spellcheck="false"><span id="saved" role="status"></span></div>
+  <div class="right"><button id="undo" type="button" aria-label="Undo"></button><button id="redo" type="button" aria-label="Redo"></button><button id="check" type="button">Check</button><button id="talk" type="button" aria-pressed="false">Ask AI</button><button id="present" type="button">Present</button><button id="export" type="button" aria-haspopup="menu">Export</button><button id="save" type="button" class="main">Save</button></div>
+</header>
+<div id="ribbon">
+  <div id="row"><div id="tabs" role="tablist" aria-label="Tools"><button type="button" role="tab" data-t="edit" aria-controls="panel">Edit</button><button type="button" role="tab" data-t="design" aria-controls="panel">Design</button><button type="button" role="tab" data-t="turns" id="moves" aria-controls="panel">Transitions</button></div><span class="bar" aria-hidden="true"></span><div id="add" role="toolbar" aria-label="Add to this slide"></div></div>
+  <div id="band"><button type="button" class="more l" aria-label="Show the tools on the left" hidden></button><div id="panel" role="tabpanel" tabindex="-1"></div><button type="button" class="more r" aria-label="Show the tools on the right" hidden></button></div>
+</div>
+<main id="work">
+  <nav id="slides" aria-label="Slides"><div id="list"></div><div id="under"></div></nav>
+  <section id="middle" aria-label="Slide">
+    <div id="stage" tabindex="0" role="group" aria-label="Slide"><div id="deck"></div><div id="glass"></div><div id="over"><div id="marks"></div><form id="words"><textarea aria-label="Words" rows="1"></textarea><p></p></form></div><div id="tools"></div></div>
+    <div id="foot"><div id="mode" role="group" aria-label="What the mouse does"><button type="button" data-m="edit" aria-pressed="true">Edit</button><button type="button" data-m="use" aria-pressed="false">Try it</button></div><div id="notes"></div></div>
+  </section>
+  <aside id="side" aria-label="Ask and check"><div id="ask"></div></aside>
+</main>
+<div id="start"></div>
+<div id="say" role="status"></div>
+<input id="file" type="file" accept=".html,.htm,text/html,.pptx,.ppsx,.potx,.pdf" hidden>
+<script>/*js*/</script>
+</body>
+</html>

@@ -1,0 +1,59 @@
+# Installs what a release offers on clean machines, the way a person would, and uses it.
+name: Try the installers
+on:
+  workflow_dispatch:
+    inputs:
+      tag: { description: Release, required: true, default: v1.0.0 }
+permissions:
+  contents: write # a release that is still a draft can only be read with this
+env: { GH_TOKEN: "${{ github.token }}", TAG: "${{ inputs.tag }}", GH_REPO: "${{ github.repository }}", PYTHONUTF8: "1", SHOTS: shots }
+jobs:
+  windows:
+    runs-on: ${{ matrix.os }}
+    strategy: { fail-fast: false, matrix: { os: [windows-2022, windows-2025] } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install playwright
+      - run: gh release download $env:TAG -p "*-setup.exe" -D got
+      - name: Install, without a window
+        run: |
+          $f = (Get-ChildItem got\*.exe)[0].FullName
+          $p = Start-Process $f -ArgumentList '/S' -Wait -PassThru; if ($p.ExitCode) { exit $p.ExitCode }
+          $d = "$env:LOCALAPPDATA\Programs\Slidewren"; Get-ChildItem $d | Select-Object Name, Length
+          if (!(Test-Path "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Slidewren.lnk")) { throw 'not in the Start menu' }
+          & "$d\resources\parser\win32-x64\docling-rs.exe" --version
+      - run: python tests/packed.py "$env:LOCALAPPDATA\Programs\Slidewren\Slidewren.exe" tests/files/two-columns.pdf
+      - name: Remove it again
+        run: |
+          $d = "$env:LOCALAPPDATA\Programs\Slidewren"; Start-Process "$d\Uninstall.exe" -ArgumentList '/S' -Wait; Start-Sleep 12
+          if (Test-Path "$d\Slidewren.exe") { throw 'still there' }
+          if (Test-Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Slidewren') { throw 'still in the list' }
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: "${{ matrix.os }}", path: "shots/", if-no-files-found: ignore }
+  linux:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install --break-system-packages playwright
+      - run: gh release download "$TAG" -p "*.deb" -D got && sudo apt-get update -q && sudo apt-get install -y ./got/*.deb xvfb
+      - run: xvfb-run -a -s "-screen 0 1440x900x24" python3 tests/packed.py /opt/Slidewren/slidewren tests/files/two-columns.pdf
+      - name: The same from the archive, which nobody installs
+        if: always()
+        run: |
+          gh release download "$TAG" -p "*.tar.gz" -D got && mkdir z && tar xzf got/*.tar.gz -C z && sudo apt-get remove -y slidewren
+          D=$(dirname "$(find "$PWD/z" -name chrome-sandbox | head -1)"); cat "$D/READ ME FIRST.txt"; sudo chown root:root "$D/chrome-sandbox"; sudo chmod 4755 "$D/chrome-sandbox" # as the note in it says
+          xvfb-run -a -s "-screen 0 1440x900x24" python3 tests/packed.py "$(find "$PWD/z" -name slidewren -type f | head -1)" tests/files/two-columns.pdf
+  mac:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install playwright
+      - run: |
+          gh release download "$TAG" -p "*.dmg" -D got && hdiutil attach -nobrowse -mountpoint /tmp/m got/*.dmg
+          ditto /tmp/m/Slidewren.app /Applications/Slidewren.app && codesign --verify --deep --strict /Applications/Slidewren.app
+      - run: python tests/packed.py /Applications/Slidewren.app/Contents/MacOS/Slidewren tests/files/two-columns.pdf

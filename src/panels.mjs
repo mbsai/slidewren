@@ -1,0 +1,55 @@
+// Finds the panels of a figure from where its ink stands, so that one panel can stand on a slide by itself with its own numbers, the names of an axis it shares with a neighbour, and a colour bar that serves several.
+/* pieces of ink that hang together: [{x0, y0, x1, y1, n}], the ends not included */
+export function blobs(D, W, H) {
+  const up = [], find = (i) => { while (up[i] !== i) i = up[i] = up[up[i]]; return i }, box = [], lines = []; let last = []
+  for (let y = 0; y < H; y++) { const now = []; for (let x = 0; x < W; x++) { if (!D[y * W + x]) continue; const a = x; while (x < W && D[y * W + x]) x++; const id = up.length; up.push(id); box.push({ x0: a, y0: y, x1: x, y1: y + 1, n: x - a }); now.push([a, x, id]) }
+    let k = 0; for (const [a, b, id] of now) { while (k < last.length && last[k][1] < a) k++; for (let j = k; j < last.length && last[j][0] <= b; j++) { const p = find(last[j][2]), q = find(id); if (p !== q) up[Math.max(p, q)] = Math.min(p, q) } } last = now }
+  for (let i = 0; i < up.length; i++) { const r = find(i); if (r === i) { lines.push(box[i]); continue } const b = box[r], c = box[i]; b.x0 = Math.min(b.x0, c.x0); b.y0 = Math.min(b.y0, c.y0); b.x1 = Math.max(b.x1, c.x1); b.y1 = Math.max(b.y1, c.y1); b.n += c.n } return lines
+}
+const wide = (b) => b.x1 - b.x0, tall = (b) => b.y1 - b.y0, over = (a, b, lo, hi) => Math.max(0, Math.min(a[hi], b[hi]) - Math.max(a[lo], b[lo])), join = (L) => L.reduce((a, b) => ({ x0: Math.min(a.x0, b.x0), y0: Math.min(a.y0, b.y0), x1: Math.max(a.x1, b.x1), y1: Math.max(a.y1, b.y1) }))
+const far = (a, b) => Math.hypot(Math.max(0, a.x0 - b.x1, b.x0 - a.x1), Math.max(0, a.y0 - b.y1, b.y0 - a.y1)), near = (a, b, d) => Math.abs(a - b) <= d
+/* → the panels in reading order: { box, core, side, foot, bar }. side, foot and bar are parts from elsewhere in the figure that this panel needs too. Nothing if there are not two at least */
+export function panels(D, W, H) {
+  let all = blobs(D, W, H).filter((b) => b.n > 2); const isBar = (b) => { const w = wide(b), h = tall(b), long = Math.max(w, h), thin = Math.min(w, h); return long > (h > w ? H : W) * 0.14 && thin * 5 < long && thin > Math.max(W, H) * 0.008 && b.n > w * h * 0.45 }
+  let bars = all.filter(isBar), cores = all.filter((b) => !isBar(b) && wide(b) > W * 0.09 && tall(b) > H * 0.09 && wide(b) * tall(b) > W * H * 0.012).map((b) => ({ ...b }))
+  /* a line around the whole figure */
+  const round = cores.filter((b) => wide(b) * tall(b) > W * H * 0.55 && b.n < wide(b) * tall(b) * 0.06 && cores.filter((c) => c !== b && c.x0 >= b.x0 && c.x1 <= b.x1 && c.y0 >= b.y0 && c.y1 <= b.y1 && wide(c) * tall(c) < wide(b) * tall(b) * 0.6 && !cores.some((e) => e !== c && e !== b && wide(e) < wide(b) && e.x0 <= c.x0 && e.x1 >= c.x1 && e.y0 <= c.y0 && e.y1 >= c.y1)).length > 1)
+  if (round.length) { const out = new Set(round.map((b) => [b.x0, b.y0, b.x1, b.y1].join())), same = (b) => out.has([b.x0, b.y0, b.x1, b.y1].join()); cores = cores.filter((b) => !same(b)); all = all.filter((b) => !same(b)) }
+  for (let i = 0; i < cores.length; i++) for (let j = cores.length - 1; j > i; j--) { const a = cores[i], b = cores[j], cut = over(a, b, 'x0', 'x1') * over(a, b, 'y0', 'y1'); if (cut > Math.min(wide(a) * tall(a), wide(b) * tall(b)) * 0.3) { Object.assign(a, join([a, b])); cores.splice(j, 1); j = cores.length } }
+  if (cores.length < 2 || cores.length > 20) return []; const big = Math.max(...cores.map((c) => wide(c) * tall(c))); cores = cores.filter((c) => wide(c) * tall(c) > big * 0.12); if (cores.length < 2) return []
+  bars = bars.filter((b) => !cores.some((c) => over(b, c, 'x0', 'x1') * over(b, c, 'y0', 'y1') > 0)); const P = cores.map((core) => ({ core, own: [] })), B = bars.map((core) => ({ core, own: [] }))
+  /* small pieces go to the panel they hang on to, the closest first: the name of an axis follows its numbers. What stands at the right of a panel is more often the start of the next one */
+  const T = [...P, ...B], most = Math.max(W, H) * 0.12, free = all.filter((b) => !bars.includes(b) && !cores.some((c) => c.x0 <= b.x0 && c.x1 >= b.x1 && c.y0 <= b.y0 && c.y1 >= b.y1)).sort((a, b) => a.x0 - b.x0), words = []; { /* letters on one line are one piece */ const size = Math.min(W, H) * 0.06; for (const b of free) { const h = tall(b), w = h > size || wide(b) > size * 3 ? null : words.findLast((q) => q.line && b.x0 - q.x1 < Math.min(h, tall(q)) * 0.55 + 2 && over(b, q, 'y0', 'y1') > Math.min(h, tall(q)) * 0.6 && Math.max(h, tall(q)) < size); if (w) Object.assign(w, join([w, b])); else words.push({ ...b, line: h <= size && wide(b) <= size * 3 }) } } const loose = words.map((b) => ({ b, d: Infinity, t: null })), pull = (f, t, by) => { if (far(f.b, t.core) > most) return; const bar = B.includes(t), d = far(f.b, by) * (!bar && f.b.x0 >= t.core.x1 ? 1.6 : bar && f.b.x1 <= t.core.x0 ? 1.6 : 1); if (d < f.d) { f.d = d; f.t = t } }
+  for (const f of loose) for (const t of T) pull(f, t, t.core)
+  for (let left = loose.filter((f) => f.t); left.length;) { let f = left[0]; for (const o of left) if (o.d < f.d) f = o; f.t.own.push(f.b); f.done = true; left = left.filter((o) => o !== f); for (const o of left) pull(o, f.t, f.b) }
+  /* words between two panels, one above the other. The first one of the column shows how many lines stand over a panel: so many belong to the lower one, the rest to the upper one */
+  for (const q of P) { const same = (o) => over(o.core, q.core, 'x0', 'x1') > Math.min(wide(o.core), wide(q.core)) * 0.6, col = P.filter(same).sort((a, b) => a.core.y0 - b.core.y0), i = col.indexOf(q); if (i < 1) continue; const u = col[i - 1], rowsOf = (L) => { const out = []; for (const b of [...L].sort((a, b) => a.y0 - b.y0)) { const l = out.at(-1); if (l && b.y0 < l.y1 - tall(b) * 0.3) { l.y1 = Math.max(l.y1, b.y1); l.L.push(b) } else out.push({ y1: b.y1, L: [b] }) } return out }
+    const top = rowsOf(col[0].own.filter((b) => b.y1 <= col[0].core.y0 + 1 && b.x1 > col[0].core.x0)).length, gap = (t) => t.own.filter((b) => b.y0 >= u.core.y1 - 1 && b.y1 <= q.core.y0 + 1 && b.x1 > q.core.x0), L = rowsOf([...gap(u), ...gap(q)]); if (!L.length) continue; const mine = new Set(L.slice(Math.max(0, L.length - top)).flatMap((l) => (top ? l.L : []))), all = new Set(L.flatMap((l) => l.L)); u.own = u.own.filter((b) => !all.has(b)); q.own = q.own.filter((b) => !all.has(b)); for (const b of all) (mine.has(b) ? q : u).own.push(b) }
+  for (const t of [...P, ...B]) t.box = join([t.core, ...t.own])
+  /* rows, each from left to right */
+  const rows = []; for (const p of [...P].sort((a, b) => a.core.y0 - b.core.y0)) { const r = rows.find((r) => over(r[0].core, p.core, 'y0', 'y1') > Math.min(tall(r[0].core), tall(p.core)) * 0.5); if (r) r.push(p); else rows.push([p]) } for (const r of rows) r.sort((a, b) => a.core.x0 - b.core.x0)
+  const left = (p) => p.own.filter((b) => b.x1 <= p.core.x0 + 2 && b.y1 > p.core.y0 + tall(p.core) * 0.08 && b.y0 < p.core.y1), under = (p) => p.own.filter((b) => b.y0 >= p.core.y1 - 2 && over(b, p.core, 'x0', 'x1') > 0)
+  for (const r of rows) for (const p of r) { const L = r[0]; if (p !== L && !left(p).length && left(L).length > 2 && near(L.core.y0, p.core.y0, H * 0.015) && near(L.core.y1, p.core.y1, H * 0.015)) { const s = join(left(L)); p.side = { ...s, x1: L.core.x0 } }
+    if (!under(p).length && p.box.y1 <= p.core.y1 + H * 0.015) { const q = P.filter((q) => q !== p && q.core.y0 > p.core.y0 && near(q.core.x0, p.core.x0, W * 0.015) && near(q.core.x1, p.core.x1, W * 0.015) && under(q).length > 2).sort((a, b) => a.core.y0 - b.core.y0).at(-1); if (q) { const s = join(under(q)); p.foot = { ...s, y0: q.core.y1 } } } }
+  /* a colour bar beside one panel belongs to it. One that stands along several serves them all */
+  for (const b of B) { const up = tall(b.core) > wide(b.core), [lo, hi, a, z] = up ? ['y0', 'y1', 'x0', 'x1'] : ['x0', 'x1', 'y0', 'y1'], beside = (p, o) => over(p.core, o.core, lo, hi) > (p.core[hi] - p.core[lo]) * 0.5
+    /* it stands after what it serves, back to the bar before it. If nothing stands there, before it */
+    const next = (p) => { const L = B.filter((o) => tall(o.core) > wide(o.core) === up && beside(p, o)), after = L.filter((o) => o.core[a] >= p.core[z] - 2).sort((q, r) => q.core[a] - r.core[a])[0]; return after || L.sort((q, r) => r.core[z] - q.core[z])[0] }, along = P.filter((p) => beside(p, b) && next(p) === b); if (!along.length) continue
+    const close = [...along].sort((x, y) => far(x.core, b.core) - far(y.core, b.core))[0]; if (along.length === 1) { close.own.push(b.box); close.box = join([close.box, b.box]) } else for (const p of along) p.bar ||= { ...b.box, up } }
+  /* what belongs to another panel and stands within this box */
+  const meets = (a, b) => over(a, b, 'x0', 'x1') * over(a, b, 'y0', 'y1') > 0
+  const out = rows.flat().map((p) => ({ box: p.box, core: p.core, side: p.side, foot: p.foot, bar: p.bar, hide: T.filter((t) => t !== p).flatMap((t) => [t.core, ...t.own]).filter((b) => meets(b, p.box) && !meets(b, p.core) && !p.own.some((o) => meets(o, b))).map((b) => [Math.max(b.x0, p.box.x0), Math.max(b.y0, p.box.y0), Math.min(b.x1, p.box.x1) - Math.max(b.x0, p.box.x0), Math.min(b.y1, p.box.y1) - Math.max(b.y0, p.box.y0)]) }))
+  /* a cut that takes much of its neighbour along is no clean cut, and then none of them is offered */
+  const area = (b) => wide(b) * tall(b); if (out.some((p) => p.hide.reduce((s, h) => s + h[2] * h[3], 0) > area(p.box) * 0.15 || out.some((q) => q !== p && over(p.box, q.core, 'x0', 'x1') * over(p.box, q.core, 'y0', 'y1') > area(q.core) * 0.15))) return []
+  /* an axis, an edge or a photograph: a plot, and not a part of a drawing */
+  const line = (b, up) => { let best = 0; for (let k = up ? b.x0 : b.y0; k < (up ? b.x1 : b.y1); k++) { let run = 0; for (let j = up ? b.y0 : b.x0; j < (up ? b.y1 : b.x1); j++) { run = D[up ? j * W + k : k * W + j] ? run + 1 : 0; if (run > best) best = run } } return best / (up ? tall(b) : wide(b)) }
+  for (const p of out) p.plot = line(p.core, false) > 0.55 || line(p.core, true) > 0.55; return out
+}
+/* where every part goes when a panel stands alone: { w, h, put: [[from, to]] }, boxes as x, y, w, h */
+export function laid(p, gap = 10) {
+  const { box, core, side, foot, bar } = p, x0 = side ? core.x0 - wide(side) : box.x0, y1 = foot ? core.y1 + tall(foot) : box.y1, L = Math.min(box.x0, x0), T = Math.min(box.y0, side ? side.y0 : box.y0), put = []
+  const at = (b, x = b.x0, y = b.y0, k = 1) => put.push([[b.x0, b.y0, wide(b), tall(b)], [x - L, y - T, wide(b) * k, tall(b) * k]]); at(box); if (side) at(side, core.x0 - wide(side), side.y0); if (foot) at(foot, foot.x0, core.y1)
+  let w = Math.max(box.x1, foot ? foot.x1 : 0) - L, h = Math.max(box.y1, y1, side ? side.y1 : 0) - T
+  if (bar) { const k = bar.up ? Math.min(1, h / tall(bar)) : Math.min(1, w / wide(bar)); if (bar.up) { put.push([[bar.x0, bar.y0, wide(bar), tall(bar)], [w + gap, 0, wide(bar) * k, tall(bar) * k]]); w += gap + wide(bar) * k } else { put.push([[bar.x0, bar.y0, wide(bar), tall(bar)], [0, h + gap, wide(bar) * k, tall(bar) * k]]); h += gap + tall(bar) * k } }
+  return { w, h, put }
+}

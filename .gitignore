@@ -1,0 +1,8 @@
+node_modules
+Slidewren.html
+__pycache__/
+.DS_Store
+parser/.models/
+parser/*-*/
+parts/
+out/

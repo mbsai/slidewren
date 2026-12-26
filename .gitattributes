@@ -1,0 +1,5 @@
+* -text
+examples/** linguist-vendored
+vendor/** linguist-vendored
+tests/files/** linguist-vendored
+src/drawings.txt linguist-generated

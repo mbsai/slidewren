@@ -1,0 +1,15 @@
+// The small tools under the slide: a closer look, lines to go by, everything on the slide, find, all keys.
+import { $, el, icon } from './dom.js'
+import * as I from './icons.js'
+import { S, fit } from './app.js'
+import { btn } from './panel.js'
+import { layers, find, keysBox } from './extras.js'
+
+/* ---------- a closer look, and lines to go by ---------- */
+S.zoom = 1; S.pan = [0, 0]
+export function zoomTo(z, at) { z = Math.max(1, Math.min(5, z)); if (Math.abs(z - 1) < 0.04) z = 1; const r = $('#stage').getBoundingClientRect(), k = z / S.zoom, c = at ? [at.x - r.left - r.width / 2, at.y - r.top - r.height / 2] : [0, 0]; S.pan = z === 1 ? [0, 0] : [c[0] - (c[0] - S.pan[0]) * k, c[1] - (c[1] - S.pan[1]) * k]; S.zoom = z; fit(); pct.textContent = Math.round(z * 100) + '%' }
+const pct = btn('100%', () => zoomTo(1), { title: 'Fit the slide', 'aria-label': 'Fit the slide' }), guide = btn(icon(I.Ruler, 15), () => { const v = document.body.classList.toggle('guided'); guide.setAttribute('aria-pressed', String(v)) }, { class: 'ib', title: 'Guide lines', 'aria-label': 'Guide lines', 'aria-pressed': 'false' })
+$('#foot').append(el('div#view', { role: 'group', 'aria-label': 'View' }, guide, btn(icon(I.Layers, 15), layers, { class: 'ib', title: 'Layers: everything on this slide', 'aria-label': 'Layers: everything on this slide' }), btn(icon(I.Search, 15), find, { class: 'ib', title: 'Find and replace', 'aria-label': 'Find and replace' }), btn(icon(I.Keys, 15), keysBox, { class: 'ib', title: 'Keyboard shortcuts', 'aria-label': 'Keyboard shortcuts' }), btn(icon(I.Minus, 14), () => zoomTo(S.zoom / 1.25), { class: 'ib', title: 'Zoom out', 'aria-label': 'Zoom out' }), pct, btn(icon(I.Plus, 14), () => zoomTo(S.zoom * 1.25), { class: 'ib', title: 'Zoom in', 'aria-label': 'Zoom in' })))
+$('#over').prepend(el('div#guides', { 'aria-hidden': 'true' }))
+$('#glass').addEventListener('wheel', (e) => { if (e.ctrlKey || e.metaKey) { e.preventDefault(); e.stopImmediatePropagation(); zoomTo(S.zoom * Math.exp(-e.deltaY / 220), { x: e.clientX, y: e.clientY }) } else if (S.zoom > 1) { e.preventDefault(); e.stopImmediatePropagation(); S.pan = [S.pan[0] - e.deltaX, S.pan[1] - e.deltaY]; fit() } }, { passive: false, capture: true })
+window.Forma.zoomTo = zoomTo

@@ -1,0 +1,9 @@
+{
+  "name": "slidewren",
+  "productName": "Slidewren",
+  "version": "1.0.0",
+  "description": "Makes and edits presentations",
+  "type": "module",
+  "main": "main.mjs",
+  "private": true
+}
