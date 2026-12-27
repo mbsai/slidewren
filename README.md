@@ -91,7 +91,11 @@ The whole list is in [the guide](docs/GUIDE.md).
 
 If Slidewren saves you a few rounds with a chatbot, a star helps other people find it.
 
-Something wrong, or missing? [Open an issue](https://github.com/mbsai/slidewren/issues/new/choose), or write to [mbsai.research@gmail.com](mailto:mbsai.research@gmail.com). To work on the code, see [CONTRIBUTING.md](CONTRIBUTING.md).
+To work on the code, see [CONTRIBUTING.md](CONTRIBUTING.md).
+
+### Write to us
+
+Something wrong, or missing? [Open an issue](https://github.com/mbsai/slidewren/issues/new/choose), where everyone can read it, or write to [mbsai.research@gmail.com](mailto:mbsai.research@gmail.com).
 
 ## Licence
 
