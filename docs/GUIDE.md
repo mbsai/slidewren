@@ -10,7 +10,7 @@ The easiest way is the app for Mac, Windows or Linux, from [the releases](https:
 
 Open `Slidewren.html` in Chrome, Edge or Safari. Then start a new deck, drop one on it, paste a whole answer from a chat, fill in the brief, or pick an example.
 
-`Open Slidewren.command` starts Slidewren with its launcher. It is needed for the AI programs on your computer, for AI services that refuse requests from a page, and to read Word files, scans and most documents with certainty. It needs Node.js.
+The launcher does for the single file what the app does by itself. It needs Node.js and the source of Slidewren. On a Mac, open `Open Slidewren.command`. On Windows and Linux, run `node server.mjs` in that folder. It is needed for the AI programs on your computer, for AI services that refuse requests from a page, and to read Word files, scans and most documents with certainty.
 
 ## What you can do
 
@@ -96,7 +96,7 @@ You see how long it has been running, and can stop it. Without a key, "Copy for 
 
 Drop a file on the form, or press "Choose a document…". Slidewren reads it and shows what it found: the words, tables, figures and formulas, each with a tick. Untick what should stay out, say who will watch, how long and how lively, and send. A file dropped outside the form is opened as a deck instead.
 
-| File | With the launcher | Page alone |
+| File | App or launcher | Page alone |
 |---|---|---|
 | PDF, also with two columns | Yes, every table read twice | Yes, tables read once |
 | Scanned PDF, or a photo of a page | Yes | No |
@@ -153,7 +153,7 @@ What changes on the way:
 
 ### Your own plan, no key
 
-If Claude Code, Codex or Antigravity is on this computer and signed in, Slidewren can ask it. Open Slidewren with "Open Slidewren.command", press Connect AI, choose the program and press Connect.
+If Claude Code, Codex or Antigravity is on this computer and signed in, Slidewren can ask it. In the app, press Connect AI, choose the program and press Connect. Without the app, start Slidewren with its launcher first.
 
 - **Sign-in stays in the program.** Slidewren has no sign-in of its own and never sees your password or token.
 - **It uses your plan's limits**, not pay-as-you-go. Slidewren hides any API key in your settings from the program. If the program itself is signed in with a paid key, the window says so.
