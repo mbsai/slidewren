@@ -1,8 +1,9 @@
 // Makes Slidewren.html: the whole tool in one file that needs no internet.  node build.mjs
+import { fileURLToPath } from 'node:url'
 import { build } from 'esbuild'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { deflateSync } from 'node:zlib'
-const here = new URL('.', import.meta.url).pathname.replace(/%20/g, ' '); process.chdir(here)
+const here = fileURLToPath(new URL('.', import.meta.url)); process.chdir(here)
 const opts = { bundle: true, minify: !process.argv.includes('--plain'), write: false, target: ['chrome115', 'safari16.4', 'firefox121'], logLevel: 'error', charset: 'utf8', legalComments: 'none' }
 const safe = (s) => s.replace(/<\/(script)/gi, '<\\/$1').replace(/<!--/g, '<\\!--')
 const inside = (await build({ ...opts, entryPoints: ['src/inside.js'], format: 'iife' })).outputFiles[0].text

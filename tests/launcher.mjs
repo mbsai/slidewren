@@ -1,7 +1,8 @@
 // The launcher: serves the page, passes requests on, and talks to nobody else.  node tests/launcher.mjs
+import { fileURLToPath } from 'node:url'
 import { spawn } from 'node:child_process'
 import http from 'node:http'
-const cwd = new URL('..', import.meta.url).pathname.replace(/%20/g, ' '), port = 47950 + (process.pid % 40), home = `http://127.0.0.1:${port}`, p = spawn(process.execPath, ['--import', './tests/stand-in.mjs', 'server.mjs'], { cwd, env: { ...process.env, PORT: port } }); let log = ''; p.stdout.on('data', (d) => (log += d)); p.stderr.on('data', (d) => (log += d)); let bad = 0
+const cwd = fileURLToPath(new URL('..', import.meta.url)), port = 47950 + (process.pid % 40), home = `http://127.0.0.1:${port}`, p = spawn(process.execPath, ['--import', './tests/stand-in.mjs', 'server.mjs'], { cwd, env: { ...process.env, PORT: port } }); let log = ''; p.stdout.on('data', (d) => (log += d)); p.stderr.on('data', (d) => (log += d)); let bad = 0
 const ok = (c, w, m = '') => { console.log((c ? '  ok ' : 'WRONG ') + w, c ? '' : m); if (!c) bad++ }
 const get = (path, { method = 'GET', headers = {}, body } = {}) => new Promise((yes) => { const r = http.request({ host: '127.0.0.1', port, path, method, headers }, (res) => { let t = ''; res.on('data', (d) => (t += d)); res.on('end', () => yes({ code: res.statusCode, t, h: res.headers })); res.on('error', () => yes({ code: 0, t })) }); r.on('error', (e) => yes({ code: 0, t: e.message })); if (body) r.write(body); r.end() })
 for (let i = 0; i < 40 && !log.includes('Slidewren is at'); i++) await new Promise((r) => setTimeout(r, 50))

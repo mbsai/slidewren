@@ -2,10 +2,13 @@
 import { chmod, mkdtemp, readFile, rm, writeFile, readdir } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
+import { pathToFileURL } from 'node:url'
 let bad = 0; const ok = (c, w, m = '') => { console.log((c ? '  ok ' : 'WRONG ') + w, c ? '' : String(m).slice(0, 500)); if (!c) bad++ }
 const dir = await mkdtemp(path.join(tmpdir(), 'forma-stand-in-')), log = path.join(dir, 'log'), stub = path.join(import.meta.dirname, 'program-stand-in.mjs')
-for (const b of ['claude', 'codex', 'agy']) { await writeFile(path.join(dir, b), `#!/bin/sh\nexec "${process.execPath}" "${stub}" ${b} "${log}" "$@"\n`); await chmod(path.join(dir, b), 0o755) }
-process.env.TMPDIR = dir; process.env.PATH = dir + path.delimiter + process.env.PATH; Object.assign(process.env, { ANTHROPIC_API_KEY: 'costs-money', OPENAI_API_KEY: 'costs-money', CODEX_API_KEY: 'costs-money', GEMINI_API_KEY: 'costs-money' })
+if (process.platform === 'win32') for (const b of ['claude', 'codex', 'agy']) { // as npm leaves them there: a .cmd that starts a script
+  await writeFile(path.join(dir, b + '.cmd'), `@ECHO off\r\nnode "%~dp0\\${b}.mjs" %*\r\n`); await writeFile(path.join(dir, b + '.mjs'), `process.argv.splice(2, 0, ${JSON.stringify(b)}, ${JSON.stringify(log)}); await import(${JSON.stringify(pathToFileURL(stub).href)})\n`)
+} else for (const b of ['claude', 'codex', 'agy']) { await writeFile(path.join(dir, b), `#!/bin/sh\nexec "${process.execPath}" "${stub}" ${b} "${log}" "$@"\n`); await chmod(path.join(dir, b), 0o755) }
+process.env.TMPDIR = process.env.TEMP = process.env.TMP = dir; process.env.PATH = dir + path.delimiter + process.env.PATH; Object.assign(process.env, { ANTHROPIC_API_KEY: 'costs-money', OPENAI_API_KEY: 'costs-money', CODEX_API_KEY: 'costs-money', GEMINI_API_KEY: 'costs-money' })
 const g = await import('../src/programs.mjs'), calls = async () => (await readFile(log, 'utf8')).trim().split('\n').map((l) => JSON.parse(l)), pic = 'data:image/png;base64,iVBORw0KGgo='
 /* the small files npm writes on Windows, old and new, and one that starts a program */
 const NEW = '@ECHO off\r\nGOTO start\r\n:find_dp0\r\nSET dp0=%~dp0\r\nEXIT /b\r\n:start\r\nSETLOCAL\r\nCALL :find_dp0\r\n\r\nIF EXIST "%dp0%\\node.exe" (\r\n  SET "_prog=%dp0%\\node.exe"\r\n) ELSE (\r\n  SET "_prog=node"\r\n)\r\nendLocal & goto #_undefined_# 2>NUL || title %COMSPEC% & "%_prog%"  "%dp0%\\node_modules\\@openai\\codex\\bin\\codex.js" %*\r\n', D = 'C:\\Users\\a b\\npm'

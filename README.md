@@ -69,6 +69,8 @@ Or start blank: 14 slide layouts, 17 looks, 16 colour schemes.
 | **Linux** | [`linux-x64.deb`](https://github.com/mbsai/slidewren/releases/latest) or `.tar.gz` | Ubuntu 24.04 or newer. Debian 13 and Fedora should work, but nobody has tried them yet |
 | **Any browser** | [`Slidewren.html`](https://github.com/mbsai/slidewren/releases/latest) | One file, no install. Without the AI programs and the full document reader |
 
+Before it goes out, each installer is [installed and used](https://github.com/mbsai/slidewren/actions/workflows/installers.yml) on clean machines: Windows Server 2022 and 2025, Ubuntu 24.04 and macOS 15.
+
 The apps are not signed yet, so your system asks once:
 
 - **Mac:** open it, choose Done, then System Settings → Privacy & Security → Open Anyway.
