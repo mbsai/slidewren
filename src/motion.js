@@ -4,7 +4,7 @@ import * as I from './icons.js'
 import { S, on, say, src, show, edit, thumbs, fire, goTo, stopTyping } from './app.js'
 import { btn, section, row, safely, openTab } from './panel.js'
 import { attr, walk, kids } from './source.mjs'
-import { TURNS, SPEEDS, WAYS, REVEAL, tend, setTurn, turnOf, stepsOf, setStep, moveStep, waitOf, setWait, setLoop } from './motion.mjs'
+import { TURNS, SPEEDS, GROUPS, REVEAL, tend, setTurn, turnOf, setStep, moveStep, canMove, startOf, setStart, setAlike, paceOf, setPace, waitOf, setWait, setLoop } from './motion.mjs'
 import CODE from 'motion'
 
 /* a Reveal deck whose slides are in the file has its own words for this */
@@ -44,13 +44,28 @@ const find = () => openTab('turns')
 export function stepSection(P) {
   if (reveal() || why() || !P.length || P.some((p) => !p.id || p.isSlide || /^(td|th|tr|thead|tbody)$/.test(p.tag) || (p.svg && p.tag !== 'svg'))) return null
   const s = src(), slide = here(), ids = P.map((p) => p.id), nodes = ids.map((i) => s.node(i)); if (!nodes.every(Boolean)) return null
-  const L = stepsOf(s, slide), i = L.findIndex((g) => g.includes(ids[0])), now = i < 0 ? '' : (attr(nodes[0], 'data-step') || '').split(' ')[1] || 'fade'
+  const on = attr(nodes[0], 'data-step') !== undefined, now = on ? (attr(nodes[0], 'data-step') || '').split(' ')[1] || 'fade' : '', p = paceOf(nodes[0]), w = on ? startOf(s, slide, ids[0]) : null
   const li = nodes[0].tagName === 'li' && [...walk(s.node(slide))].find((e) => kids(e).includes(nodes[0])), listy = P.length === 1 && (/^(ul|ol)$/.test(nodes[0].tagName) ? nodes[0] : li), points = listy ? kids(listy).filter((c) => c.tagName === 'li').map((c) => s.id(c)) : []
-  const set = (o) => change('Change when it shows', (s) => setStep(s, { slide, ids, ...o }), ids), k = el('select', { 'aria-label': 'Animation', id: 'step', 'data-go': 1 }, el('option', { value: '' }, 'From the start'), Object.entries(WAYS).map(([v, n]) => el('option', { value: v }, 'On a click: ' + n.toLowerCase()))); k.value = now; k.onchange = () => set({ how: k.value || null })
-  const move = (o) => change('Change the order', (s) => moveStep(s, { slide, ids, ...o }), ids)
-  return section('Animation', k, i >= 0 ? row('Turn', btn([icon(I.Up, 14)], () => move({ by: -1 }), { class: 'ib', title: 'Comes earlier', 'aria-label': 'Comes earlier', disabled: i === 0 }), btn([icon(I.Down, 14)], () => move({ by: 1 }), { class: 'ib', title: 'Comes later', 'aria-label': 'Comes later', disabled: i === L.length - 1 }), el('span.dim', `Click ${i + 1} of ${L.length}`), btn([icon(I.Play, 14)], () => play({ steps: true }), { class: 'ib', title: 'Show it', 'aria-label': 'Show the clicks' })) : null,
-    i > 0 && L[i].length === ids.length ? btn('Together with the one before', () => move({ join: true }), { class: 'quiet' }) : i >= 0 && L[i].length > ids.length ? btn('On a click of its own', () => move({ join: false }), { class: 'quiet' }) : null,
-    P.length > 1 && i < 0 ? btn('One after another', () => set({ how: 'fade', each: true }), { class: 'quiet' }) : null, points.length > 1 && !points.every((p) => attr(s.node(p), 'data-step') !== undefined) ? btn(`All ${points.length} points, one by one`, () => change('Points one by one', (s) => setStep(s, { slide, ids: points, how: now || 'fade', each: true }), ids), { class: 'quiet', id: 'onebyone' }) : null)
+  /* each change is played once, so one sees what one chose */
+  const go = async (label, fn, first = ids[0]) => { const at = S.cur; if (await change(label, fn, ids)) setTimeout(() => { const n = S.cur === at && src().node(first); if (n && attr(n, 'data-step') !== undefined) play({ steps: true, only: startOf(src(), slide, first).click }) }, 250) }
+  const set = (o) => go('Change when it shows', (s) => setStep(s, { slide, ids, ...o })), pace = (o) => go('Change the timing', (s) => setPace(s, { ids, ...o })), move = (by) => change('Change the order', (s) => moveStep(s, { slide, ids, by }), ids)
+  const pick = (name, id, L, v, fn) => { const k = el('select', { 'aria-label': name, id, 'data-go': 1 }, L); k.value = v; k.onchange = () => fn(k.value); return k }, opt = ([v, n]) => el('option', { value: v }, n)
+  const k = pick('Animation', 'step', [el('option', { value: '' }, 'None'), ...Object.entries(GROUPS).map(([g, L]) => el('optgroup', { label: g }, Object.entries(L).map(opt)))], now, (v) => set({ how: v || null }))
+  const secs = (name, id, v, usual, max, key) => { const i = el('input', { type: 'number', min: 0, max, step: 0.1, value: v || '', placeholder: usual, id, 'aria-label': `${name}, in seconds`, title: `${name}, in seconds`, 'data-go': 1 }); i.addEventListener('change', () => pace({ [key]: Math.min(max, Math.max(0, Math.round((parseFloat(i.value) || 0) * 100) / 100)) })); return i }
+  const eye = /^(pulse|shake|spin)$/.test(now), comes = GROUPS['Comes in'][now], text = comes && now !== 'wipe' && nodes.every((n) => !/^(img|svg|video|audio|canvas|table|hr)$/.test(n.tagName)) && P.every((x) => x.words !== false && s.text.slice(...s.range(s.node(x.id))).replace(/<svg[\s\S]*?<\/svg>|<[^>]*>/g, '').trim())
+  if (!on) return section('Animation', k, P.length > 1 ? btn('One after another', () => set({ how: 'fade', each: true }), { class: 'quiet' }) : null, all())
+  const field = (name, ...c) => el('label.stack', name, ...c)
+  return section('Animation', el('div.pace',
+    field('Animation', k),
+    field('Starts', pick('Starts', 'starts', [['click', 'On a click'], ...(w.first ? [] : [['with', 'With the one before'], ['after', 'After the one before']]), ['open', 'When the slide opens']].map(opt), w.start, (v) => go('Change when it starts', (s) => setStart(s, { slide, ids, start: v })))),
+    field('Takes', el('span.secs', secs('How long it takes', 'takes', p.time, eye ? '1.4' : now === 'dim' ? '0.5' : '0.4', 20, 'time'), 's')), field('Waits first', el('span.secs', secs('How long it waits first', 'waits', p.wait, '0', 60, 'wait'), 's')),
+    text ? field('Text comes', pick('Text comes', 'bytext', [['', 'All at once'], ['word', 'Word by word'], ['letter', 'Letter by letter']].map(opt), p.by, (v) => pace({ by: v }))) : null,
+    el('div.stack', el('span', w.click < 0 ? 'By itself' : `Click ${w.click + 1} of ${w.clicks}`), el('div.row', btn([icon(I.Up, 14)], () => move(-1), { class: 'ib', title: 'Comes earlier', 'aria-label': 'Comes earlier', disabled: !canMove(s, slide, ids[0], -1) }), btn([icon(I.Down, 14)], () => move(1), { class: 'ib', title: 'Comes later', 'aria-label': 'Comes later', disabled: !canMove(s, slide, ids[0], 1) }), btn([icon(I.Play, 14)], () => play({ steps: true }), { class: 'ib', title: 'Play the whole slide', 'aria-label': 'Play the whole slide' }))), all()))
+  function all() {
+    if (points.length < 2) return null; const every = points.every((x) => attr(s.node(x), 'data-step') !== undefined), n = points.length
+    if (!every) return btn(on && li ? `All ${n} points like this` : `All ${n} points, one by one`, () => change('Points one by one', (s) => (on && li ? setAlike(s, { slide, ids: points, from: ids[0] }) : setStep(s, { slide, ids: points, how: now || 'fade', each: true })), ids), { class: 'quiet', id: 'onebyone' })
+    return li && on ? btn(`All ${n} points like this`, () => go('Points alike', (s) => setAlike(s, { slide, ids: points, from: ids[0] }), points[0]), { class: 'quiet', id: 'alike' }) : null
+  }
 }
 S.sorting = (id, yes) => change(yes ? 'Let viewers sort' : 'Stop sorting', (s) => s.setAttr(s.node(id), 'data-sort', yes ? '' : null), [id])
 void [on, say, show, edit, thumbs]

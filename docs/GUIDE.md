@@ -62,6 +62,9 @@ The launcher does for the single file what the app does by itself. It needs Node
 | Choose how slides change | The Transitions tab |
 | Let things glide from one slide to the next | Transitions, then Morph. "Copy this slide" is beside it: move or change things on the copy |
 | Show things one at a time | Click a thing, then Animation above the slide. A thing can also go away, step back or draw the eye |
+| Set when a thing comes | Animation: "Starts" on a click, with or after the one before, or when the slide opens. "Takes" is how long it lasts and "Waits first" how late it begins, in seconds |
+| Let text come word by word or letter by letter | Animation: "Text comes" |
+| Give every point of a list the same timing | Set one point, then "All points like this" in Animation |
 | Let the deck run by itself | The Transitions tab: "Runs by itself", with the seconds, and starting again at the end |
 | Let a chart build up | Click the chart: "While presenting". All at once, part after part, or a part at each click |
 | Add text, a picture, a chart, a table, a shape and more | The icons beside the tabs. Pictures can also be dropped or pasted |
@@ -78,6 +81,7 @@ The launcher does for the single file what the app does by itself. It needs Node
 | Go through steps with buttons | Slider, under More. "Worked with" makes it a slider, buttons or stages on a path. It can play by itself, and a step can hold a chart |
 | Add a note, figures, labels, folders or a terminal | More, above the slide |
 | Save slides as pictures | Export, then "Pictures…": PNG or JPEG, at 96, 150, 300 or 600 DPI or a number of your own. This slide, some or all. Several slides come as a folder |
+| Save the deck as a video | Export, then "Video…": an MP4 with every movement and turn, at 720p, 1080p or 4K. Choose how long a slide stays and how long to wait between clicks. Films and recordings on the slides are heard in it: they start by themselves, one after the other, and the slide waits for them. Choose "Silent" to leave the sound out |
 | Print or make a PDF | Export, then PDF. A page or poster gets its real size. "PDF for a print shop" adds 3 mm on every side to cut off |
 
 ## Data, pictures and sources

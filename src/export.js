@@ -39,13 +39,18 @@ async function whole(d) {
   for (const e of c.querySelectorAll('style')) e.textContent = (await inside(e.textContent)).replace(/:root\b/g, 'html'); for (const e of c.querySelectorAll('[style*="url("]')) e.setAttribute('style', await inside(e.getAttribute('style')))
   /* the clock stands still inside a picture, so everything that comes in is over before it begins */
   const over = d.createElement('style'); over.textContent = '*,*::before,*::after{animation-duration:1ms!important;animation-delay:-1s!important;animation-iteration-count:1!important;transition:none!important}'; (c.querySelector('head') || c).append(over); c.style.cssText += `;width:${W}px;height:${H}px;overflow:hidden;display:block`; const b = c.querySelector('body'); if (b) b.style.minHeight = H + 'px'
+  /* what would run does nothing in a picture, and a name with a quote in it, from a slip in the deck, would make all of it unreadable */
+  for (const e of [c, ...c.querySelectorAll('*')]) for (const a of [...e.attributes]) if (/^on/i.test(a.name) || !/^[A-Za-z_][\w.-]*(:[A-Za-z_][\w.-]*)?$/.test(a.name)) e.removeAttributeNode(a)
   return new XMLSerializer().serializeToString(c).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '')
 }
+/* Safari throws the shadows of such a page upwards when it is drawn straight onto a canvas. As a finished picture of the right size they fall as they should, and it stays sharp */
+export const SAFARI = /AppleWebKit/.test(navigator.userAgent) && !/Chrome|Chromium/.test(navigator.userAgent)
+export async function stamp(im, g, w, h) { let m = im; if (SAFARI) try { m = await createImageBitmap(im, { resizeWidth: w, resizeHeight: h, resizeQuality: 'high' }) } catch {} ; g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); g.drawImage(m, 0, 0, w, h); if (m !== im) m.close() }
 /* drawn again until it stays the same. It must be the real canvas: Safari decodes the photos anew for every size, and leaves them out until it has. All white gets longer: the page itself may still be on its way */
 async function calm(im, c, g, photos) {
   const s = document.createElement('canvas'), q = s.getContext('2d', { willReadFrequently: true }), from = performance.now(); s.width = 96; s.height = 54; let was = '', same = 0
   for (;;) {
-    g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height); q.drawImage(c, 0, 0, 96, 54); const D = q.getImageData(0, 0, 96, 54).data, now = D.join(), white = D.every((v) => v > 253), t = performance.now() - from
+    await stamp(im, g, c.width, c.height); q.drawImage(c, 0, 0, 96, 54); const D = q.getImageData(0, 0, 96, 54).data, now = D.join(), white = D.every((v) => v > 253), t = performance.now() - from
     same = now === was ? same + 1 : 0; was = now; if ((same && !white && t > (photos ? 400 : 80)) || (white && t > 2500) || t > 12000) return; await new Promise((r) => setTimeout(r, 90))
   }
 }
@@ -58,8 +63,8 @@ async function drawn(d, [w, h], type) {
 }
 
 /* ---------- where they go ---------- */
-const clean = (t) => String(t || '').replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ').trim().replace(/[. ]+$/, '').slice(0, 100) || 'Deck'
-const load = (bytes, name, type) => { const a = el('a', { href: URL.createObjectURL(new Blob([bytes], { type })), download: name }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 30000) }
+export const clean = (t) => String(t || '').replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ').trim().replace(/[. ]+$/, '').slice(0, 100) || 'Deck'
+export const load = (bytes, name, type) => { const a = el('a', { href: URL.createObjectURL(bytes instanceof Blob ? bytes : new Blob([bytes], { type })), download: name }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 30000) }
 /* asks first, while the press of the button still counts, and hands back what to do with each picture */
 async function place(deck, one, type, ext) {
   if (inApp) { const ask = async (path, body, head = {}) => { const r = await (await fetch(path, { method: 'POST', headers: { ...PASS, ...head }, body })).json(); if (r.error) throw Error(r.error); return r }; const r = await ask('/pictures', JSON.stringify({ name: one ? `${deck} ${one}` : deck, many: !one, ext })); if (!r.to) return null; return { put: (name, b) => ask('/picture', b, { 'X-Forma-Name': encodeURIComponent(name) }), end: () => (one ? `Saved as ${r.to}.` : `are in the folder ${r.to}.`) } }

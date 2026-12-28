@@ -42,6 +42,10 @@ Add a quiz that keeps the score, sliders that work out a result, numbered notes 
 
 29 kinds of chart, from columns and pies to flows, box plots and survival curves. They can grow on the slide, or appear one part at each click.
 
+### A video that plays by itself
+
+Save a deck as an MP4, with its movements, its slide transitions, and the sound of the films and recordings on it. Choose 720p, 1080p or 4K, and how long each slide stays. Use it for a screen in a hallway, a message, or anyone who will not click through slides.
+
 ### The AI you already have
 
 If you already pay for Claude Code, Codex or Antigravity, Slidewren can use that plan. You can also use a key for Claude, OpenAI, Gemini, OpenRouter and others.
@@ -113,7 +117,7 @@ The app saves as you work and looks for a new version once a day. You can switch
 
 ## Current limits
 
-- Decks export to HTML, PDF, PNG and JPEG, not to .pptx.
+- Decks export to HTML, PDF, PNG, JPEG and MP4 video, not to .pptx.
 - One deck has one size. Colours are for screens (RGB). A print shop that needs CMYK converts the PDF.
 - Several people cannot work on a deck at once, and there are no comments.
 - In some HTML decks the slides are drawn by code. You can reword and restyle these straight away, and move things once you convert the deck. Converting makes their interactive parts still.

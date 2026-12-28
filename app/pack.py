@@ -24,10 +24,10 @@ def insides(to):
 def reader(to,s):
     R=to/'parser';b='docling-rs'+('.exe' if s.startswith('win') else '');src=ROOT/'parser'/s if (ROOT/'parser'/s/b).exists() else PARTS/'readers'/s
     if not (src/b).exists():sys.exit(f'The reader for {s} is missing: {src/b}')
-    shutil.copytree(src,R/s);shutil.copytree(ROOT/'parser/.models',R/'.models');os.chmod(R/s/b,0o755)
+    shutil.copytree(src,R/s,ignore=NOT);shutil.copytree(ROOT/'parser/.models',R/'.models',ignore=NOT);os.chmod(R/s/b,0o755)
     L=PARTS/'licences'
     if not L.exists():sys.exit('The licences of the models are missing: '+str(L))
-    shutil.copytree(L,R/'licences')
+    shutil.copytree(L,R/'licences',ignore=NOT)
 def fuses(f):
     "what this app never needs is switched off inside Electron: running as plain Node, NODE_OPTIONS, --inspect"
     d=bytearray(f.read_bytes());k=b'dL7pKGdnNz796PbbjQWNKmHXBZaB9tsX';i=d.find(k);n=0
@@ -42,6 +42,7 @@ def electron(s,to):
     z=sorted(PARTS.glob(f'electron-v*-{s}.zip'))
     if not z:sys.exit(f'Electron for {s} is missing in {PARTS}')
     to.mkdir(parents=True);run('ditto','-xk',z[-1],to) if s.startswith('darwin') else run('unzip','-q',z[-1],'-d',to);return z[-1].name.split('-')[1]
+NOT=shutil.ignore_patterns('._*','.DS_Store') # macOS leaves such files on a drive of another kind
 def fresh(n):
     d=OUT/'work'/n
     if d.exists():shutil.rmtree(d)

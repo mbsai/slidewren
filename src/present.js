@@ -10,6 +10,7 @@ import { showing } from './extras.js'
 import { btn } from './panel.js'
 import { inApp, PASS } from './service.mjs'
 import { pictures } from './export.js'
+import { video } from './film.js'
 
 const notes = (i) => { const n = S.list?.slides[i]?.notes, node = n?.id && src().node(n.id); return node ? (n.attr ? attr(node, 'data-notes') : textOf(node).replace(/[ \t]*\n[ \t]*/g, '\n').trim()) : '' }
 let live = null
@@ -71,5 +72,5 @@ export async function paper(file, bleed = 0) {
   addEventListener('afterprint', () => setTimeout(() => { box.remove(); measured() }, 500), { once: true }); if (!window.formaTest) print()
 }
 $('#present').addEventListener('click', (e) => menu(e.currentTarget, [{ name: 'Full screen', say: 'From this slide. Escape stops.', icon: I.Present, go: () => present() }, { name: 'From the start', icon: I.Present, go: () => present({ at: 0 }) }, { name: 'With notes in a second window', say: 'Notes, time and the next slide', icon: I.Notes, go: () => present({ speaker: true }) }, '-', { name: 'Print or save as PDF', icon: I.Print, go: () => paper() }]))
-$('#export').addEventListener('click', (e) => menu(e.currentTarget, [{ name: 'HTML file', say: 'One file with everything in it. Opens in any browser and moves as it does here.', icon: I.Copy, go: () => save('copy') }, { name: 'PDF', say: 'For print or email. Every step shows and nothing moves.', icon: I.Print, go: () => paper('pdf') }, { name: 'Pictures…', say: 'PNG or JPEG, one slide or many, as sharp as you need', icon: I.Image, go: () => pictures() }, ...(S.size?.mm ? [{ name: 'PDF for a print shop', say: `${S.size.w} × ${S.size.h} ${S.size.unit}, with 3 mm more on every side to cut off`, icon: I.Print, go: () => paper('pdf', 3) }] : [])]))
+$('#export').addEventListener('click', (e) => menu(e.currentTarget, [{ name: 'HTML file', say: 'One file with everything in it. Opens in any browser and moves as it does here.', icon: I.Copy, go: () => save('copy') }, { name: 'PDF', say: 'For print or email. Every step shows and nothing moves.', icon: I.Print, go: () => paper('pdf') }, { name: 'Pictures…', say: 'PNG or JPEG, one slide or many, as sharp as you need', icon: I.Image, go: () => pictures() }, { name: 'Video…', say: 'MP4, with every movement. Plays by itself, anywhere', icon: I.Film, go: () => video() }, ...(S.size?.mm ? [{ name: 'PDF for a print shop', say: `${S.size.w} × ${S.size.h} ${S.size.unit}, with 3 mm more on every side to cut off`, icon: I.Print, go: () => paper('pdf', 3) }] : [])]))
 window.Forma.present = present; window.Forma.paper = paper; window.Forma.showing = () => live; void [icon, SIZE]

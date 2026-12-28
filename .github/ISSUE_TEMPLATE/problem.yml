@@ -6,7 +6,7 @@ body:
     attributes: { label: What happened, description: "What did you do, what happened, and what did you expect?" }
     validations: { required: true }
   - type: input
-    attributes: { label: Slidewren version and system, placeholder: "1.0.1, Windows 11" }
+    attributes: { label: Slidewren version and system, placeholder: "1.1.0, Windows 11" }
     validations: { required: true }
   - type: textarea
     attributes: { label: Pictures or a deck, description: "Everyone can see what you add here. To send something privately, use Report a problem in Slidewren." }

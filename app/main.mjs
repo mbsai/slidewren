@@ -2,8 +2,10 @@
 // The page gets no way into Node. It asks over its own address, slidewren://app, and only with the pass that this start of the app gave it, so a deck inside it cannot ask.
 import { app, BrowserWindow, Menu, dialog, net, protocol, session, shell, screen } from 'electron'
 import { randomUUID } from 'node:crypto'
-import { accessSync, readFileSync, writeFileSync } from 'node:fs'
-import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import { accessSync, createWriteStream, readFileSync, writeFileSync } from 'node:fs'
+import { mkdir, open as openFile, readFile, rename, rm, writeFile } from 'node:fs/promises'
+import { Readable } from 'node:stream'
+import { pipeline } from 'node:stream/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -41,6 +43,15 @@ async function picture(req) {
   const b = Buffer.from(await req.arrayBuffer()), png = b[0] === 0x89 && b[1] === 0x50, jpg = b[0] === 0xff && b[1] === 0xd8; if (!into) throw Error('No place was chosen.'); if (!png && !jpg) throw Error('That is not a picture.')
   const name = tame(decodeURIComponent(req.headers.get('x-forma-name') || '').replace(/\.\w+$/, ''), 'Slide') + (png ? '.png' : '.jpg'); if (into.file) { await writeFile(into.file, b); into = null } else await writeFile(path.join(into.dir, name), b); return Response.json({})
 }
+/* a video goes the same way. It is written beside its place first, so that a film that breaks off leaves nothing half there */
+let reel = ''
+async function video(req) {
+  const { name } = await req.json(); reel = ''; const to = await dialog.showSaveDialog(win, { defaultPath: path.join(app.getPath('videos'), tame(name, 'Deck') + '.mp4'), filters: [{ name: 'MP4', extensions: ['mp4'] }] }); if (to.canceled || !to.filePath) return Response.json({ to: '' }); reel = to.filePath; return Response.json({ to: path.basename(to.filePath) })
+}
+async function videoFile(req) {
+  const to = reel; reel = ''; if (!to) throw Error('No place was chosen.'); const part = `${to}.part`
+  try { await pipeline(Readable.fromWeb(req.body), createWriteStream(part)); const f = await openFile(part), b = Buffer.alloc(8); await f.read(b, 0, 8, 0); await f.close(); if (b.toString('latin1', 4, 8) !== 'ftyp') throw Error('That is not a video.'); await rename(part, to); return Response.json({}) } catch (e) { await rm(part, { force: true }); throw e }
+}
 /* a newer version: looked for and fetched only when the page asks, and opened only once the window has closed the usual way, with its question about unsaved work */
 let news = null, there = '', after = ''
 const deb = () => { try { accessSync('/usr/bin/apt'); return app.isPackaged && process.execPath.startsWith('/opt/') } catch { return false } }
@@ -69,6 +80,8 @@ async function answer(req) {
   if (u.pathname === '/pdf') return pdf(req).catch((e) => Response.json({ error: e.message }))
   if (u.pathname === '/pictures') return pictures(req).catch((e) => Response.json({ error: e.message }))
   if (u.pathname === '/picture') return picture(req).catch((e) => Response.json({ error: e.message }))
+  if (u.pathname === '/video') return video(req).catch((e) => Response.json({ error: e.message }))
+  if (u.pathname === '/video-file') return videoFile(req).catch((e) => Response.json({ error: e.message }))
   return text(404, 'Nothing here.')
 }
 

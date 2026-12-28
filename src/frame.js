@@ -6,7 +6,7 @@ const token = () => [...crypto.getRandomValues(new Uint8Array(9))].map((b) => b.
 
 /* the helper goes in first, before any of the deck's own code */
 export function prepare(html, cfg) {
-  const { cut, ...say } = cfg, script = (cut ? `<meta http-equiv="Content-Security-Policy" content="default-src 'unsafe-inline' 'unsafe-eval' data: blob:">` : '') + `<script>window.__forma=${JSON.stringify(say).replace(/</g, '\\u003c')};${HELPER}</script>`
+  const { cut, film = '', ...rest } = cfg, say = film ? { ...rest, filmed: true } : rest, script = (cut ? `<meta http-equiv="Content-Security-Policy" content="default-src 'unsafe-inline' 'unsafe-eval' data: blob:">` : '') + `<script>window.__forma=${JSON.stringify(say).replace(/</g, '\\u003c')};${film}\n;${HELPER}</script>`
   const head = /<head(?:\s[^>]*)?>/i.exec(html), body = /<body[\s>]/i.exec(html), top = head && (!body || head.index < body.index) ? head : /<html(?:\s[^>]*)?>/i.exec(html) || /^\s*(?:<!--[\s\S]*?-->\s*)*<!doctype[^>]*>/i.exec(html)
   const at = top ? top.index + top[0].length : 0; return html.slice(0, at) + script + html.slice(at)
 }

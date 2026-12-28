@@ -1,0 +1,46 @@
+// Puts encoded pictures into an MP4 file. Only what a silent video needs; the table of contents comes first, so it starts at once wherever it is opened.
+const T = new TextEncoder(), join = (L) => { const out = new Uint8Array(L.reduce((n, x) => n + x.length, 0)); let p = 0; for (const x of L) { out.set(x, p); p += x.length } return out }
+const u8 = (...v) => Uint8Array.from(v), u16 = (...v) => join(v.map((x) => u8((x >> 8) & 255, x & 255))), u32 = (...v) => { const b = new DataView(new ArrayBuffer(v.length * 4)); v.forEach((x, i) => b.setUint32(i * 4, x >>> 0)); return new Uint8Array(b.buffer) }
+const box = (name, ...L) => { const b = join(L); return join([u32(b.length + 8), T.encode(name), b]) }, full = (name, v, flags, ...L) => box(name, u8(v, flags >> 16, (flags >> 8) & 255, flags & 255), ...L)
+const MATRIX = u32(0x10000, 0, 0, 0, 0x10000, 0, 0, 0, 0x40000000), runs = (L) => { const out = []; for (const v of L) { const z = out.at(-1); if (z && z[1] === v) z[0]++; else out.push([1, v]) } return out }
+/* the numbers the standard gives to colour spaces */
+const P = { bt709: 1, bt470bg: 5, smpte170m: 6, bt2020: 9, smpte432: 12 }, C = { bt709: 1, smpte170m: 6, linear: 8, 'iec61966-2-1': 13, pq: 16, hlg: 18 }, M = { rgb: 0, bt709: 1, bt470bg: 5, smpte170m: 6, 'bt2020-ncl': 9 }
+/* H.264 says in its own header how its colours are meant. Safari leaves that out, players then guess, and a red is not the same red everywhere. Written in here where it is missing. avcC: the settings as the encoder gave them */
+const SRGB = 'iec61966-2-1'
+export function coloured(avcC) {
+  try {
+    const len = (avcC[6] << 8) | avcC[7], raw = avcC.slice(8, 8 + len), B = []; if ((avcC[5] & 31) !== 1) return { config: avcC }
+    for (let i = 1, z = 0; i < raw.length; i++) { if (z >= 2 && raw[i] === 3) { z = 0; continue } z = raw[i] ? 0 : z + 1; for (let k = 7; k >= 0; k--) B.push((raw[i] >> k) & 1) }
+    let p = 0; const u = (n) => { let v = 0; while (n--) v = v * 2 + B[p++]; return v }, ue = () => { let z = 0; while (!B[p++]) if (++z > 31 || p > B.length) throw 0; return 2 ** z - 1 + u(z) }, se = ue
+    const profile = u(8); u(16); ue(); if ([100, 110, 122, 244, 44, 83, 86, 118, 128].includes(profile)) { if (ue() === 3) u(1); ue(); ue(); u(1); if (u(1)) return { config: avcC } }
+    ue(); const order = ue(); if (order === 0) ue(); else if (order === 1) { u(1); se(); se(); for (let n = ue(); n > 0; n--) se() } ue(); u(1); ue(); ue(); if (!u(1)) u(1); u(1); if (u(1)) for (let i = 0; i < 4; i++) ue()
+    const bits = (v, n) => Array.from({ length: n }, (_, i) => (v >> (n - 1 - i)) & 1), says = [...bits(1, 8), ...bits(13, 8), ...bits(1, 8)], name = (o, v) => Object.keys(o).find((k) => o[k] === v)
+    if (!u(1)) B.splice(p - 1, 1, 1, 0, 0, 1, ...bits(5, 3), 0, 1, ...says, ...bits(0, 5)) /* no such part yet: nothing but the colours in it */
+    else { if (u(1) && u(8) === 255) u(32); if (u(1)) u(1); const at = p; if (!u(1)) B.splice(at, 1, 1, ...bits(5, 3), 0, 1, ...says); else { u(3); const whole = u(1), q = p; if (u(1)) { const colour = { primaries: name(P, u(8)), transfer: name(C, u(8)), matrix: name(M, u(8)), fullRange: !!whole }; if ((colour.primaries && colour.primaries !== 'bt709') || (colour.matrix && colour.matrix !== 'bt709') || colour.transfer === SRGB) return { config: avcC, colour }; B.splice(q, 25, 1, ...says) /* “not known”, or the brightness of television, which makes dark slides paler in some players */ } else B.splice(q, 1, 1, ...says); if (whole) return put({ primaries: 'bt709', transfer: SRGB, matrix: 'bt709', fullRange: true }) } }
+    return put({ primaries: 'bt709', transfer: SRGB, matrix: 'bt709', fullRange: false })
+    function put(colour) { while (!B.at(-1)) B.pop(); while (B.length % 8) B.push(0); const out = [raw[0]]; let z = 0; for (let i = 0; i < B.length; i += 8) { const v = B.slice(i, i + 8).reduce((n, b) => n * 2 + b, 0); if (z >= 2 && v < 4) { out.push(3); z = 0 } out.push(v); z = v ? 0 : z + 1 } return { config: join([avcC.slice(0, 6), u16(out.length), Uint8Array.from(out), avcC.slice(8 + len)]), colour } }
+  } catch { return { config: avcC } }
+}
+/* chunks: [{ data, t, key }] in the order they were encoded, t in microseconds. entry: avc1, vp09 or av01, with its settings box */
+/* sound: { codec: aac or opus, chunks: [bytes], tick: samples in each, rate, skip: silence the encoder put before it, head: OpusHead } */
+export function mp4({ width, height, fps, chunks, codec, config, colour, sound }) {
+  if (/^avc/.test(codec)) { const c = coloured(config); config = c.config; colour = c.colour }
+  const scale = fps * 1000, tick = 1000, n = chunks.length, dur = n * tick, pts = chunks.map((c) => Math.round((c.t * scale) / 1e6)), late = Math.max(0, ...pts.map((p, i) => i * tick - p)), off = pts.map((p, i) => p + late - i * tick), sizes = chunks.map((c) => c.data.length), keys = chunks.flatMap((c, i) => (c.key ? [i + 1] : []))
+  const four = /^avc/.test(codec) ? ['avc1', 'avcC'] : /^vp09/.test(codec) ? ['vp09', 'vpcC'] : ['av01', 'av1C'], c = colour || {}, colr = box('colr', T.encode('nclx'), u16(P[c.primaries] || 1, C[c.transfer] || 1, M[c.matrix] ?? 1), u8(c.fullRange ? 128 : 0))
+  const entry = box(four[0], u32(0), u16(0, 1), u32(0, 0, 0, 0), u16(width, height), u32(0x480000, 0x480000, 0), u16(1), new Uint8Array(32), u16(24, 0xffff), four[1] === 'vpcC' ? full('vpcC', 1, 0, config) : box(four[1], config), colr, box('pasp', u32(1, 1)))
+  const words = (v) => u32(Math.floor(v / 2 ** 32), v), wave = sound && box(sound.codec === 'aac' ? 'mp4a' : 'Opus', u32(0), u16(0, 1), u32(0, 0), u16(2, 16, 0, 0), u32(sound.rate * 65536), sound.codec === 'aac' ? esds(sound.rate) : dops(sound.head))
+  /* a second of pictures, a second of sound, and so on: a player never has to jump far */
+  const order = [], V = [], A = []; for (let i = 0, a = 0, s = 1; i < n || (sound && a < sound.chunks.length); s++) { const e = Math.min(n, s * fps); if (e > i) { V.push({ n: e - i, k: order.length }); order.push(join2(chunks.slice(i, e).map((c) => c.data))); i = e } if (sound) { const z = i >= n ? sound.chunks.length : Math.min(sound.chunks.length, Math.ceil((s * sound.rate) / sound.tick)); if (z > a) { A.push({ n: z - a, k: order.length }); order.push(join2(sound.chunks.slice(a, z))); a = z } } }
+  const at = []; let size = 0; for (const o of order) { at.push(size); size += o.size }
+  const stsc = (L) => { const R = L.map((c, i) => [i + 1, c.n, 1]).filter((r, i) => !i || L[i - 1].n !== r[1]); return full('stsc', 0, 0, u32(R.length, ...R.flat())) }, where = (L, start) => full('co64', 0, 0, u32(L.length), ...L.map((c) => words(start + at[c.k])))
+  const track = (id, { stbl, scale: sc, length, kind, head, name, vol, w, h, shift }) => box('trak', full('tkhd', 0, 3, u32(0, 0, id, 0, dur, 0, 0), u16(0, 0, vol, 0), MATRIX, u32(w * 65536, h * 65536)), ...(shift ? [box('edts', full('elst', 0, 0, u32(1, dur, shift), u16(1, 0)))] : []), box('mdia', full('mdhd', 0, 0, u32(0, 0, sc, length), u16(0x55c4, 0)), full('hdlr', 0, 0, u32(0), T.encode(kind), u32(0, 0, 0), T.encode(name + '\0')), box('minf', head, box('dinf', full('dref', 0, 0, u32(1), full('url ', 0, 1))), box('stbl', ...stbl))))
+  const table = (start) => box('moov', full('mvhd', 0, 0, u32(0, 0, scale, dur, 0x10000), u16(0x100, 0), u32(0, 0), MATRIX, u32(0, 0, 0, 0, 0, 0, sound ? 3 : 2)),
+    track(1, { scale, length: dur, kind: 'vide', name: 'Slides', head: full('vmhd', 0, 1, u16(0, 0, 0, 0)), vol: 0, w: width, h: height, shift: late, stbl: [full('stsd', 0, 0, u32(1), entry), full('stts', 0, 0, u32(1, n, tick)), full('stss', 0, 0, u32(keys.length, ...keys)), ...(off.some(Boolean) ? [(() => { const R = runs(off); return full('ctts', 0, 0, u32(R.length, ...R.flat())) })()] : []), stsc(V), full('stsz', 0, 0, u32(0, n, ...sizes)), where(V, start)] }),
+    ...(sound ? [track(2, { scale: sound.rate, length: sound.chunks.length * sound.tick, kind: 'soun', name: 'Sound', head: full('smhd', 0, 0, u32(0)), vol: 0x100, w: 0, h: 0, shift: sound.skip, stbl: [full('stsd', 0, 0, u32(1), wave), full('stts', 0, 0, u32(1, sound.chunks.length, sound.tick)), stsc(A), full('stsz', 0, 0, u32(0, sound.chunks.length, ...sound.chunks.map((c) => c.length))), where(A, start)] })] : []))
+  const top = box('ftyp', T.encode('isom'), u32(512), T.encode(`isomiso2${four[0]}mp41`)), big = size + 8 > 0xffffffff, head = big ? join([u32(1), T.encode('mdat'), words(size + 16)]) : join([u32(size + 8), T.encode('mdat')]), room = top.length + table(0).length + head.length
+  return [top, table(room), head, ...order.flatMap((o) => o.list)]
+}
+const join2 = (list) => ({ list, size: list.reduce((a, b) => a + b.length, 0) })
+/* two channels of AAC-LC */
+const esds = (rate) => { const i = [96000, 88200, 64000, 48000, 44100, 32000].indexOf(rate), part = (tag, ...L) => { const b = join(L); return join([u8(tag, b.length), b]) }; return full('esds', 0, 0, part(3, u16(2), u8(0), part(4, u8(0x40, 0x15, 0, 0, 0), u32(192000, 192000), part(5, u8((2 << 3) | (i >> 1), ((i & 1) << 7) | (2 << 3)))), part(6, u8(2)))) }
+const dops = (h) => { const v = new DataView(h.buffer, h.byteOffset, h.byteLength); return box('dOps', u8(0, h[9]), u16(v.getUint16(10, true)), u32(v.getUint32(12, true)), u16(v.getUint16(16, true)), u8(0)) }

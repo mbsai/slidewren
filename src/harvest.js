@@ -22,7 +22,7 @@ const says = (e, w, c) => { let t = '', any = false; for (const m of (c.content 
 
 export function harvest(root, { n = 1, slides = [], scale }) {
   const items = [], live = new Set(), view = { l: 0, t: 0, r: innerWidth, b: innerHeight }, kx = 1440 / innerWidth, ky = 810 / innerHeight
-  const stepOf = (e) => { const f = e.closest('.fragment,[data-step]'); return f && root.contains(f) ? f.dataset.fragmentIndex !== undefined ? +f.dataset.fragmentIndex + 1 : parseInt(f.dataset.step) || [...root.querySelectorAll('.fragment,[data-step]')].indexOf(f) + 1 : 0 }
+  const stepOf = (e) => { const f = e.closest('.fragment,[data-step]'); return f && root.contains(f) ? f.dataset.fragmentIndex !== undefined ? +f.dataset.fragmentIndex + 1 : /^0?\.\d/.test(f.dataset.step) ? 0 : parseInt(f.dataset.step) || [...root.querySelectorAll('.fragment,[data-step]')].indexOf(f) + 1 : 0 }
   /* how much a thing is turned, and how much bigger it stands than it was written */
   const turned = (e) => { let a = 0; for (let p = e; p && p !== document.documentElement; p = p.parentElement) { const c = cs(p); if (c.transform && c.transform !== 'none') { const m = new DOMMatrix(c.transform); if (Math.abs(m.b) > 1e-3 && m.is2D) a += (Math.atan2(m.b, m.a) * 180) / Math.PI } if (c.rotate && c.rotate !== 'none') { const t = /(-?[\d.]+)deg$/.exec(c.rotate); if (t && !/^[xy]/.test(c.rotate)) a += +t[1] } } return Math.abs(a) < 0.15 ? 0 : a }
   const wide = (e) => e.offsetWidth ?? (e.localName === 'svg' ? parseFloat(cs(e).width) || 0 : 0), high = (e) => e.offsetHeight ?? (parseFloat(cs(e).height) || 0)
