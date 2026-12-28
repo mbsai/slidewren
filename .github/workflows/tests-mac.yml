@@ -1,0 +1,19 @@
+# Apart from the other tests, because GitHub often has no Mac free and then gives up: that says nothing about the code.
+# Runs for pull requests and releases, and by hand.
+name: Tests on a Mac
+on:
+  pull_request:
+  workflow_dispatch:
+  push: { tags: ["v*"] }
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: macos-15-intel
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run build
+      - run: npm test
