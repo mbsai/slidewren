@@ -10,7 +10,7 @@ Slidewren is a free, open-source HTML presentation maker for Mac, Windows and Li
 [![Tests](https://github.com/mbsai/slidewren/actions/workflows/test.yml/badge.svg)](https://github.com/mbsai/slidewren/actions/workflows/test.yml)
 [![Licence: MIT](https://img.shields.io/badge/licence-MIT-1f2a3f)](LICENSE)
 
-**[Download for Mac, Windows and Linux](https://github.com/mbsai/slidewren/releases/latest)** · [What it can do](docs/GUIDE.md) · [Report a problem](https://github.com/mbsai/slidewren/issues/new/choose)
+**[Download for Mac, Windows and Linux](https://github.com/mbsai/slidewren/releases/latest)** · [Website and tutorial](https://mbsai.github.io/slidewren/) · [What it can do](docs/GUIDE.md) · [Report a problem](https://github.com/mbsai/slidewren/issues/new/choose)
 
 <img src="docs/img/demo.gif" alt="Slidewren connects to Claude Code, asks for a deck about noise-cancelling headphones, and the finished slides are edited, recoloured and tried out" width="860">
 
