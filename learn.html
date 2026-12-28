@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Learn Slidewren</title>
+<link rel="icon" href="img/bird.svg" type="image/svg+xml">
+<link rel="stylesheet" href="site.css">
+<style>html, body { height: 100% } body { overflow: hidden } iframe { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; visibility: hidden } .ready iframe { visibility: visible } .wait { min-height: 100%; display: grid; align-content: center; justify-items: start; gap: 20px; padding-block: 40px } .wait img { width: 110px } .ready .wait { display: none }</style>
+</head>
+<body>
+<main class="wrap wait"><img src="img/bird.svg" alt="" width="110" height="80"><h1 id="t">Opening the tutorial</h1><p id="p">Slidewren is loading, about 8 MB.</p><p class="acts" id="a" style="margin:0" hidden><a class="btn" href="decks/learn.html">Just read it</a><a class="btn quiet" href="./">Back to the page</a></p></main>
+<script>
+const say = (t, p) => { document.getElementById('t').textContent = t; document.getElementById('p').textContent = p; document.getElementById('a').hidden = false }
+const start = async () => {
+  if (innerWidth <= 760 && (matchMedia('(pointer: coarse)').matches || /android|iphone|ipod|mobile/i.test(navigator.userAgent))) return say('The tutorial needs a larger screen', 'You change the slides with a mouse and a keyboard, so open this page on a computer. You can read the lesson here.')
+  try {
+    const f = document.createElement('iframe'); f.title = 'Slidewren'; f.allow = 'fullscreen; clipboard-read; clipboard-write'; f.src = 'app/Slidewren.html'
+    const [text] = await Promise.all([fetch('decks/learn.html').then((r) => { if (!r.ok) throw new Error(r.status); return r.text() }), new Promise((ok, no) => { f.onload = ok; f.onerror = no; document.body.append(f) })])
+    for (let i = 0; !f.contentWindow.Forma?.openText; i++) { if (i > 200) throw new Error('late'); await new Promise((r) => setTimeout(r, 50)) }
+    await f.contentWindow.Forma.openText(text, 'Learn Slidewren'); document.body.classList.add('ready'); f.focus()
+  } catch { say('The tutorial did not open', 'Reload the page to try again, or read the lesson as it is.') }
+}
+start()
+</script>
+</body>
+</html>

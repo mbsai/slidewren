@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Slidewren: make slides people can play with</title>
+<meta name="description" content="A free, open-source HTML presentation maker for Mac, Windows and Linux. Build a deck without writing code, or let AI draft it, then edit everything directly.">
+<meta property="og:title" content="Slidewren: make slides people can play with">
+<meta property="og:description" content="A free, open-source HTML presentation maker for Mac, Windows and Linux.">
+<meta property="og:image" content="https://mbsai.github.io/slidewren/img/social.png">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="img/bird.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/bricolage.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the page</a>
+<header class="wrap">
+  <a class="logo" href="./" aria-label="Slidewren"><img src="img/bird.svg" alt="" width="46" height="34"><img src="img/word.svg" alt="" width="132" height="29"></a>
+  <nav aria-label="Main"><a href="#examples">Examples</a><a href="#learn">Learn</a><a href="https://github.com/mbsai/slidewren">GitHub</a><a class="keep" href="#download">Download</a></nav>
+</header>
+<main id="main">
+<div class="wrap hero">
+  <div>
+    <h1>Make slides people can play with.</h1>
+    <p class="lead">Slidewren is a free, open-source HTML presentation maker for Mac, Windows and Linux. Build a deck from scratch without writing code, or let AI draft it for you. Then edit everything directly, and share it as one file that opens in any browser.</p>
+    <div class="acts"><a class="btn" id="get" href="#download">Download</a><a class="btn quiet" href="app/Slidewren.html">Try it in your browser</a></div>
+    <p class="small" style="margin-top:16px" id="getnote">The browser version needs a computer. It leaves out the AI programs on your computer and the full document reader.</p>
+  </div>
+  <figure>
+    <div class="live"><iframe src="decks/car.html" title="A slide: drag the speed and see how far the car goes before it stops"></iframe></div>
+    <figcaption>This is a slide. Drag the speed. It assumes a dry road and one second to react.</figcaption>
+  </figure>
+</div>
+
+<section id="why"><div class="wrap">
+  <div class="head"><h2>Why HTML slides?</h2><p>Ordinary slides work well when you only talk over them. An HTML slide is a web page, so the people watching can use it too.</p></div>
+  <div class="why">
+    <div><h3>People can try the idea</h3><p>Move a slider and the chart answers. Take a quiz, or turn a 3D model around. It all happens inside the slide, while you present or later when people open it themselves.</p></div>
+    <div><h3>One file, any browser</h3><p>Send the deck as one file. It opens in the browser people already have, looks the way you made it, and asks for no app and no account.</p></div>
+    <div><h3>AI can build the working parts</h3><p>AI models write web pages well. Describe a simulation or a calculator, and you get one that works on the slide, not a picture of it.</p></div>
+  </div>
+  <p class="small stay">Another editor suits you better if several people work on the deck at the same time, or if you have to hand in a .pptx file. Slidewren opens .pptx files but cannot save them.</p>
+</div></section>
+
+<section class="mist"><div class="wrap two flip">
+  <div class="words">
+    <h2>Change it yourself</h2>
+    <p>If you know HTML, you can edit such slides in their code. If you don’t, even a small edit goes back to the AI: you describe the change, wait, and check that nothing else moved.</p>
+    <p>Slidewren is a WYSIWYG editor: what you see is what you get. You work on the slide as your audience will see it, without code. Try it on this one: click the heading and type, pull a column up, drag an end of the arrow.</p>
+    <p class="small">When you do ask the AI, you see the slide before and after. Nothing changes until you say yes.</p>
+  </div>
+  <div class="edit" id="edit">
+    <div class="slide">
+      <div class="t" contenteditable="true" role="textbox" aria-label="Heading of the slide" spellcheck="false">More people came after we opened on Sundays</div>
+      <svg viewBox="0 0 1600 900" role="group" aria-label="A chart with three columns and an arrow"></svg>
+    </div>
+    <div class="paint"><span class="small">Colour</span></div>
+  </div>
+</div></section>
+
+<section id="learn"><div class="wrap two">
+  <div class="words">
+    <h2>Learn it by changing the lesson</h2>
+    <p>The tutorial is a deck. You open it in Slidewren and change the slides you are reading: write your name in a heading, move the bird, put your own numbers in a chart.</p>
+    <p>There are 16 short slides. They go on to quizzes, movement, presenting, sharing and a first draft by an AI.</p>
+    <div class="acts"><a class="btn" id="lesson" href="learn.html">Start the tutorial</a><a class="btn quiet" data-deck href="decks/learn.html">Just read it</a></div>
+    <p class="small">It opens here in your browser, on a computer. Nothing to install.</p>
+  </div>
+  <a class="cover" href="learn.html" aria-label="Start the tutorial"><img src="img/learn.webp" width="960" height="540" alt="The first slide of the tutorial, with the orange wren"></a>
+</div></section>
+
+<section class="sky"><div class="wrap two flip">
+  <div class="words">
+    <h2>Let AI write the first draft</h2>
+    <p>Start from a few notes, or drop in a PDF, a Word file, a spreadsheet or a scan. Slidewren reads its text, tables, figures and formulas on your computer, and the AI builds the talk from them.</p>
+    <p>Numbers in tables are copied from the document cell by cell. Slidewren lists the numbers it could not find in your document, so you know what to check.</p>
+    <p>Use the plan you already pay for in Claude Code, Codex or Antigravity, or a key. With neither, press “Copy for my chat” and paste the answer back.</p>
+  </div>
+  <figure>
+    <video src="img/draft.mp4" poster="img/draft.webp" width="960" height="570" controls muted playsinline preload="none" aria-label="Slidewren asks Claude Code for a deck about noise-cancelling headphones, then the slides are edited"></video>
+    <figcaption>A real draft by Claude Code, about noise-cancelling headphones. The wait of about 80 seconds is shortened.</figcaption>
+  </figure>
+</div></section>
+
+<section id="examples"><div class="wrap">
+  <div class="head"><h2>Open one and click around</h2><p>These decks come with Slidewren. They play here as they would for your audience, and in Slidewren every word and picture in them can be changed.</p></div>
+  <ul class="decks">
+    <li><a class="cover" data-deck href="decks/wren.html"><img src="img/wren.webp" width="960" height="540" loading="lazy" alt="Cover: The king of the birds weighs ten grams"><b>The little king</b><span class="small">A story in moving drawings</span></a></li>
+    <li><a class="cover" data-deck href="decks/bridges.html"><img src="img/bridges.webp" width="960" height="540" loading="lazy" alt="Slide with three sliders and a curve: Twice the length bends eight times as far"><b>How bridges hold up</b><span class="small">Sliders that work out a result</span></a></li>
+    <li><a class="cover" data-deck href="decks/seasons.html"><img src="img/seasons.webp" width="960" height="540" loading="lazy" alt="Cover: Why do we have seasons?"><b>Why we have seasons</b><span class="small">School lesson</span></a></li>
+    <li><a class="cover" data-deck href="decks/pitch.html"><img src="img/pitch.webp" width="960" height="540" loading="lazy" alt="Cover: We fix the things people hate to throw away"><b>Repair shops</b><span class="small">Investor pitch, invented company</span></a></li>
+    <li><a class="cover" data-deck href="decks/model.html"><img src="img/model.webp" width="960" height="540" loading="lazy" alt="Slide: The more columns you search, the bigger the lie"><b>Leaky model</b><span class="small">Data science, with code</span></a></li>
+    <li><a class="cover" data-deck href="decks/campaign.html"><img src="img/campaign.webp" width="960" height="540" loading="lazy" alt="Cover: Wait."><b>Wait.</b><span class="small">Campaign pitch, invented company</span></a></li>
+  </ul>
+</div></section>
+
+<section class="mist"><div class="wrap two">
+  <div class="words">
+    <h2>Posters, flyers and any other size</h2>
+    <p>Start an academic poster from one of 17 templates, portrait or landscape, or make an event poster, a flyer or a folded leaflet. 36 sizes are ready, from phone screens to A0 and roll-up banners, or type your own.</p>
+    <p>Save a PDF at the real size, a PNG or JPEG at the DPI you need, or a video that plays by itself.</p>
+  </div>
+  <img class="shot" src="img/sheets.webp" width="1720" height="878" loading="lazy" alt="A conference poster in columns, a poster for an event and a flyer, all about wrens" style="box-shadow:none;background:none">
+</div></section>
+
+<section id="download"><div class="wrap">
+  <div class="head"><h2>Download</h2><p>Free, under the MIT licence. There is no account and no tracking, and nothing goes to an AI until you send it.</p></div>
+  <table class="files"><tbody>
+    <tr data-os="mac"><th scope="row">Mac</th><td>Apple chip (M1 or newer), macOS 13 or newer</td><td><a class="get" data-file="mac-arm64.dmg" href="https://github.com/mbsai/slidewren/releases/latest">.dmg, 476 MB</a></td></tr>
+    <tr data-os="windows"><th scope="row">Windows</th><td>Windows 10 (version 2004) or 11, 64-bit</td><td><a class="get" data-file="windows-x64-setup.exe" href="https://github.com/mbsai/slidewren/releases/latest">.exe, 419 MB</a></td></tr>
+    <tr data-os="linux"><th scope="row">Linux</th><td>Ubuntu 24.04 or newer. Debian 13 and Fedora should work, but nobody has tried them yet</td><td><a class="get" data-file="linux-x64.deb" href="https://github.com/mbsai/slidewren/releases/latest">.deb, 457 MB</a> &nbsp; <a class="get" data-file="linux-x64.tar.gz" href="https://github.com/mbsai/slidewren/releases/latest">.tar.gz, 482 MB</a></td></tr>
+    <tr><th scope="row">Any browser</th><td>One file, no install. Without the AI programs and the full document reader</td><td><a class="get" href="app/Slidewren.html" download="Slidewren.html">Slidewren.html, 7.6 MB</a></td></tr>
+  </tbody></table>
+  <div class="notes">
+    <div><h3>The first start</h3><p>The apps are not signed yet, so your system asks for confirmation once.</p><ul><li>Mac: open it, choose Done, then System Settings, Privacy &amp; Security, Open Anyway.</li><li>Windows: More info, then Run anyway.</li></ul><p>Most of the download is the document reader, which works without internet.</p></div>
+    <div><h3>What it cannot do yet</h3><ul><li>Save a deck as a .pptx file. It opens them, and saves HTML, PDF, pictures and video.</li><li>Let several people work on a deck at once, or leave comments.</li><li>Run on a Mac with an Intel chip.</li></ul><p>An AI can be wrong. Read a draft against your sources before you present it. <a href="https://github.com/mbsai/slidewren/blob/main/docs/GUIDE.md">The guide</a> has the full list.</p></div>
+  </div>
+</div></section>
+</main>
+<footer><div class="wrap"><p>Slidewren is open source, under the MIT licence.</p><a href="https://github.com/mbsai/slidewren/blob/main/docs/GUIDE.md">Guide</a><a href="https://github.com/mbsai/slidewren">GitHub</a><a href="https://github.com/mbsai/slidewren/issues/new/choose">Report a problem</a><a href="mailto:mbsai.research@gmail.com">mbsai.research@gmail.com</a></div></footer>
+
+<dialog id="show" aria-labelledby="name"><div class="bar"><button class="ic" id="shut" aria-label="Close" title="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button><b id="name"></b><button class="ic" data-go="-1" aria-label="Back" title="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><button class="ic" data-go="1" aria-label="Next" title="Next"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div><div class="stage"></div></dialog>
+<script src="site.js"></script>
+</body>
+</html>
