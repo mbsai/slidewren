@@ -118,7 +118,7 @@ const PLAYER = `
     slides.forEach((s, k) => { s.classList.toggle('active', k === at); s.toggleAttribute('inert', k !== at) })
     try { history.replaceState(null, '', '#' + (at + 1)) } catch {}
   }
-  const fit = () => { deck.style.transform = 'scale(' + Math.min(innerWidth / 1440, innerHeight / 810) + ')' }
+  const page = document.documentElement, fit = () => { deck.style.transform = 'scale(' + Math.min(page.clientWidth / 1440, page.clientHeight / 810) + ')' }
   addEventListener('resize', fit)
   addEventListener('keydown', (e) => {
     if (e.metaKey || e.ctrlKey || e.altKey || /^(input|textarea|select)$/i.test(e.target.tagName)) return
@@ -126,7 +126,7 @@ const PLAYER = `
     if (to !== undefined) { e.preventDefault(); show(to) }
   })
   let x0 = null
-  addEventListener('touchstart', (e) => { x0 = e.touches[0].clientX }, { passive: true })
+  addEventListener('touchstart', (e) => { x0 = e.target.closest?.('input, canvas') ? NaN : e.touches[0].clientX }, { passive: true })
   addEventListener('touchend', (e) => { const d = e.changedTouches[0].clientX - x0; if (Math.abs(d) > 60) show(at + (d < 0 ? 1 : -1)) })
   addEventListener('hashchange', () => show(parseInt(location.hash.slice(1)) - 1 || 0))
   deck.classList.add('on'); fit(); show(parseInt(location.hash.slice(1)) - 1 || 0)

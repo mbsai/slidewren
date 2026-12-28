@@ -132,7 +132,7 @@ const PLACES = [
   [/(@page \{ size: 1440px )[\d.]+(px)/g, (h) => (m, a, b) => a + h + b],
   [/(\.slide \{ position: relative; height: )[\d.]+(px; visibility: visible)/g, (h) => (m, a, b) => a + h + b],
   [/(\.world \{[^}]*?\bwidth: 1440px; height: )[\d.]+(px)/g, (h) => (m, a, b) => a + h + b],
-  [/(Math\.min\(innerWidth \/ 1440, innerHeight \/ )[\d.]+(\))/g, (h) => (m, a, b) => a + h + b],
+  [/(Math\.min\((?:innerWidth|page\.clientWidth) \/ 1440, (?:innerHeight|page\.clientHeight) \/ )[\d.]+(\))/g, (h) => (m, a, b) => a + h + b],
   [/(The stage is 1440 by )[\d.]+( and grows)/g, (h) => (m, a, b) => a + h + b],
 ]
 /* the same deck in another size */
