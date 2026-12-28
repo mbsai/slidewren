@@ -1,5 +1,6 @@
 // What Slidewren decides by itself, so that a draft looks designed whichever AI wrote it: the look, the backgrounds, and a better kind of slide than a list.
 import { LOOKS } from './blank.mjs'
+import { BEATS } from './frames.mjs'
 
 /* ---------- the look, from what the deck is about ---------- */
 const FIT = {
@@ -20,8 +21,29 @@ const FIT = {
   sticker: /\b(kids?|children|toddlers?|nursery|play|games?|birthday|party|parents?|family|families|pets?|cartoon|fun|primary school)\b/g,
   panels: /\b(food|coffee|restaurant|cafe|bakery|recipe\w*|travel|museum|city|cities|tourism|building\w*|housing|sailing|shop|shops|retail|bike\w*|minibus)\b/g,
   pinned: /\b(workshop|interview\w*|lessons learned|community|library|libraries|reflection|retrospective|handmade|brainstorm\w*|ideas|stories|neighbour\w*|village|club)\b/g,
+  blueprint: /\b(blueprint|prototype\w*|robot\w*|machine\w*|mechanic\w*|aerospace|aircraft|satellite\w*|electronics?|circuit\w*|hardware|drone\w*|construction|specification\w*|patent\w*|cad)\b/g,
+  route: /\b(roadmap|milestones?|journey|metro|underground|trains?|tram|bus|buses|timetable|commut\w*|onboarding|process|workflow|mobility|traffic)\b/g,
+  folders: /\b(archive\w*|records?|case stud(?:y|ies)|legal|law|court|contract\w*|investigation|genealogy|dossier|onboarding|handbook|human resources|documentation)\b/g,
+  print: /\b(zine|print\w*|poster|comic\w*|illustrat\w*|art|artists?|gallery|exhibition|graphic|colou?r|youth|student union|magazine)\b/g,
+  ticket: /\b(events?|conference|trip|tour|circus|fair|fundrais\w*|raffle|season|cinema|theme park|tickets?|programme|launch party|holiday)\b/g,
+  contour: /\b(map|maps|geograph\w*|geolog\w*|terrain|mountain\w*|hiking|expedition|river\w*|landscape|glacier\w*|earthquake\w*|volcan\w*|national park|survey\w*|archaeolog\w*)\b/g,
+  margin: /\b(lecture\w*|seminar\w*|syllabus|course|module|semester|supervis\w*|proposal|chapter|hypothes\w*|objectives?|references)\b/g,
+  folio: /\b(humanit\w*|philolog\w*|book\w*|novel\w*|manuscript\w*|translat\w*|language\w*|linguistic\w*|religio\w*|ethic\w*|literary)\b/g,
+  axis: /\b(experiment\w*|calibrat\w*|regression|variables?|instrument\w*|sensor\w*|signal\w*|spectr\w*|kinetic\w*|dose|assay\w*|simulation\w*)\b/g,
+  mint: /\b(anatom\w*|physiolog\w*|nurs\w*|disease\w*|therap\w*|symptom\w*|diagnos\w*|pharmac\w*|surg\w*|dental|vaccines?|immun\w*|nutrition)\b/g,
+  cursor: /\b(programming|python|javascript|rust|algorithm\w*|compiler\w*|function\w*|terminal|git|debug\w*|recursion|neural|machine learning|open.source|developer\w*)\b/g,
+  column: /\b(typograph\w*|modernis\w*|bauhaus|identity|branding|guideline\w*|swiss|graphic design|architecture)\b/g,
+  linen: /\b(yoga|skincare|ceramic\w*|textile\w*|interiors?|linen|wool|slow living|spa|candle\w*|tea|weaving|pottery)\b/g,
+  ink: /\b(photograph\w*|essay|exhibition|minimal\w*|calligraph\w*|black and white|sculpture|curat\w*|biograph\w*)\b/g,
+  haze: /\b(wellbeing|mental health|sleep|meditation|podcast\w*|sound|dream\w*|mood|product|platform|service)\b/g,
+  nightfall: /\b(astronom\w*|space|cosmos|night|stars?|planets?|moon|orbit\w*|dreams?|aurora|sleep|telescope\w*)\b/g,
+  confetti: /\b(celebrat\w*|anniversary|party|birthday|festival|graduation|holiday\w*|welcome|new year|awards?|thank)\b/g,
+  capsule: /\b(harvest|kitchen|cooking|pasta|bread|garden|farm\w*|market|seasonal|cafe|menu|grocer\w*|vitamin\w*)\b/g,
+  deco: /\b(theatre|cinema history|jazz|twenties|cocktail\w*|hotel|gala|ballroom|casino|heritage|vintage)\b/g,
+  terrazzo: /\b(kitchen|tiles?|renovat\w*|home|apartment\w*|holiday|italy|italian|lifestyle|boutique|fashion|interior design)\b/g,
+  cinema: /\b(films?|movies?|cinema|documentar\w*|director\w*|screenplay|scenes?|trailer|storytelling|series|actors?)\b/g,
 }
-const MOOD = { calm: ['clean', 'graph', 'leaf'], serious: ['front', 'clean', 'slate', 'graph'], scholarly: ['graph', 'journal', 'front'], warm: ['pinned', 'panels', 'leaf'], playful: ['sticker', 'blocks', 'pinned'], bold: ['headline', 'blocks', 'poster'], elegant: ['evening', 'leaf', 'front'], technical: ['slate', 'dark', 'graph'] }
+const MOOD = { calm: ['clean', 'mint', 'linen', 'graph', 'leaf', 'contour'], serious: ['front', 'margin', 'clean', 'slate', 'axis'], scholarly: ['margin', 'graph', 'folio', 'journal', 'axis'], warm: ['pinned', 'capsule', 'panels', 'terrazzo', 'leaf', 'folders'], playful: ['sticker', 'confetti', 'blocks', 'pinned', 'print', 'ticket'], bold: ['headline', 'column', 'blocks', 'poster'], elegant: ['evening', 'deco', 'linen', 'ink', 'leaf'], technical: ['cursor', 'slate', 'axis', 'dark', 'blueprint', 'route'], quiet: ['ink', 'margin', 'linen', 'mint', 'folio'], dramatic: ['cinema', 'nightfall', 'headline', 'dark'], modern: ['haze', 'column', 'capsule', 'axis'] }
 export const MOODS = Object.keys(MOOD)
 const hash = (t) => [...t].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7)
 /* topic counts more than the slides, for the slides mention many things in passing */
@@ -34,12 +56,12 @@ export function chooseLook({ topic = '', text = '', mood = '' } = {}) {
 /* ---------- the background of each slide ---------- */
 /* kinds that stand out by themselves take a strong background, long ones stay on paper */
 const LOUD = /^(number|say|quote|section)$/, OPEN = /^(cover|close)$/
-export function grounds(kinds, asked, L) {
+export function grounds(kinds, asked, L, beat = 'a') { const Z = BEATS[beat] || BEATS.a
   const inner = asked.filter((_, i) => !OPEN.test(kinds[i])), dull = inner.length > 3 && new Set(inner.map((x) => x || 'plain')).size === 1, use = L.use || {}; let strong = 0, soft = 0
   const out = kinds.map((k, i) => {
     if (k === 'cover') return asked[i] && asked[i] !== 'plain' ? asked[i] : use.open || 'deep'; if (k === 'close') return asked[i] || use.close || 'deep'
     if (asked[i] && !dull) return asked[i]
-    if (LOUD.test(k)) return strong++ % 2 ? 'deep' : 'bright'; if (/^(points|lines|cards|steps|agenda|timeline|table|chart|pyramid|cycle|numbers|compare)$/.test(k)) return ++soft % 3 === 2 ? 'tint' : 'plain'; return 'plain'
+    if (LOUD.test(k)) return Z.loud[strong++ % 2]; if (/^(points|lines|cards|steps|agenda|timeline|table|chart|pyramid|cycle|numbers|compare|takeaway|board|summary|evidence|week|programme)$/.test(k)) return Z.soft[soft++ % Z.soft.length]; return 'plain'
   })
   /* a deck with nothing loud in it gets one dark slide in the middle */
   if (kinds.length > 5 && !out.some((x, i) => !OPEN.test(kinds[i]) && /bright|deep/.test(x))) { const mid = kinds.length >> 1, at = [mid, mid + 1, mid - 1].find((i) => /^(cards|numbers|steps|points|lines|timeline)$/.test(kinds[i]) && !asked[i]) ?? (dull ? mid : -1); if (at > 0 && !OPEN.test(kinds[at])) out[at] = 'deep' }

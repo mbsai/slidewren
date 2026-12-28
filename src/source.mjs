@@ -113,10 +113,12 @@ export class Source {
       for (const [o, id] of e.ids || []) this.where.set(id, e.start + o)
       this.text = this.text.slice(0, e.start) + e.text + this.text.slice(e.end)
     }
+    /* two things of the same words that changed places leave the text as it was, but not who is who */
+    if (list.some((e) => e.ids?.length)) this.seen = null
     return this
   }
   keep() { this.look(); return { text: this.text, where: [...this.where], next: this.next } }
-  back(k) { this.text = k.text; this.where = new Map(k.where); this.next = Math.max(this.next, k.next); return this }
+  back(k) { this.text = k.text; this.where = new Map(k.where); this.seen = null; this.next = Math.max(this.next, k.next); return this }
 
   /* what the stage shows: every element carries its number */
   numbered(text = null) {
@@ -180,3 +182,6 @@ export class Source {
 const cutRaw = (raw, was, part) => { const u = units(raw); let s = ''; if (was.startsWith(part)) { let i = 0, v = ''; while (v.length < part.length) { v += u[i][1]; s += u[i++][0] } } else { let i = u.length, v = ''; while (v.length < part.length) { v = u[--i][1] + v; s = u[i][0] + s } } return s }
 const VOID = /^(area|base|br|col|embed|hr|img|input|link|meta|source|track|wbr)$/
 const KEEP = /^(b|strong|i|em|u|s|sub|sup|span|a|code|small|mark)$/
+
+/* arrows name the boxes they join: in a copy they name the copies */
+export const repoint = (html, names) => (names.size ? html.replace(/(\sdata-(?:to|by|of|a|b|fade-id)=")([^"]*)(?=")/g, (_, k, v) => k + v.split(' ').map((x) => names.get(x) ?? x).join(' ')) : html)

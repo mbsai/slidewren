@@ -3,9 +3,11 @@ import { $, el, icon, plural } from './dom.js'
 import * as I from './icons.js'
 import { S, on, fire, say, edit, stopTyping, src, goTo, page, remote, thumbs, state, undo, single } from './app.js'
 import { Frame } from './frame.js'
+import { flying } from './logo.js'
 import { btn } from './panel.js'
 import { colours, setters, winner } from './style.mjs'
 import { contrast, channels } from './css.mjs'
+import { pointsOf } from './size.mjs'
 import { mix } from './chart.mjs'
 import { besides } from './files.js'
 import { attr, walk, textOf, tidy } from './source.mjs'
@@ -14,12 +16,12 @@ const box = el('div#checks', { hidden: true }); $('#side').append(box); let foun
 const short = (t, n = 46) => `“${t.length > n ? t.slice(0, n - 1).trimEnd() + '…' : t}”`
 /* what is wrong, in words */
 const SAY = {
-  off: (o) => [`${short(o.text)} runs off the slide`], cut: (o) => [`${short(o.text)} is cut off by the box it is in`], scroll: (o) => [`${short(o.text)} can only be read by scrolling`], overlap: (o) => [`${short(o.text, 30)} and ${short(o.other, 30)} are on top of each other`],
-  small: (o) => [`${short(o.text)} is too small`, `It is ${o.px} high where 18 is the least that reads well from a chair.`], faint: (o) => [`${short(o.text)} is hard to see`, `Its colour is too close to what is behind it: ${o.ratio} to 1, where ${o.need} is needed.`],
+  off: (o) => [`${short(o.text)} runs off the slide`], cut: (o) => [`${short(o.text)} is cut off by the box it is in`], spill: (o) => [`${short(o.text)} runs out of the box it is in`], scroll: (o) => [`${short(o.text)} can only be read by scrolling`], overlap: (o) => [`${short(o.text, 30)} and ${short(o.other, 30)} are on top of each other`],
+  small: (o) => [`${short(o.text)} is too small`, S.size?.mm ? `It would be ${Math.round(o.px * pointsOf(S.size) * 10) / 10} points high on paper, where ${Math.round(o.least * pointsOf(S.size))} is the least that reads well.` : `It is ${o.px} high where ${o.least || 18} is the least that reads well from a chair.`], faint: (o) => [`${short(o.text)} is hard to see`, `Its colour is too close to what is behind it: ${o.ratio} to 1, where ${o.need} is needed.`],
   missing: (o) => ['A picture does not show', o.text], noalt: () => ['A picture has no description', 'People who cannot see it are told nothing.'], gap: (o) => [`${short(o.text)} still has to be filled in`],
 }
-export const troubles = Object.fromEntries(['off', 'cut', 'scroll', 'overlap', 'small', 'faint'].map((k) => [k, (o) => SAY[k](o)[0]]))
-const MEND = { off: 'Make it fit', cut: 'Make it fit', scroll: 'Make it fit', overlap: 'Pull them apart', small: 'Make it bigger', faint: 'Make it clearer' }
+export const troubles = Object.fromEntries(['off', 'cut', 'spill', 'scroll', 'overlap', 'small', 'faint'].map((k) => [k, (o) => SAY[k](o)[0]]))
+const MEND = { off: 'Make it fit', cut: 'Make it fit', spill: 'Make it fit', scroll: 'Make it fit', overlap: 'Pull them apart', small: 'Make it bigger', faint: 'Make it clearer' }
 const WHY = { off: 'runs off the slide', cut: 'is cut off by its box', scroll: 'can only be read by scrolling', small: 'is too small to read', faint: 'has too little contrast' }
 const GAP = /\[(?:to fill in|to be filled|insert|your|add|tbd|todo|xx?)\b[^\]]*\]|\blorem ipsum\b|\bTODO\b|\bTBC\b/i
 
@@ -40,7 +42,7 @@ export async function check() {
     const l = await f.load(page(), src().mark, { cut: S.cut, steps: S.steps, one: single() }), n = S.list.slides.length
     for (let i = 0; i < n; i++) { if (me !== run) return; busy = `Looking at slide ${i + 1} of ${n}…`; draw(); await f.ask('go', { i, steps: S.counts?.[i] }, 20000); const r = await calmly(f, i); found.by[i] = r.list; found.unsure += r.unsure }
     found.code = (await f.ask('faults')).filter((x) => x.type === 'code').map((x) => x.text); void l
-  } catch (e) { found.code = [e.message] } finally { f.close() } if (me === run) { busy = ''; draw() }
+  } catch (e) { if (found) found.code = [e.message] /* it may have been closed meanwhile */ } finally { f.close() } if (me === run) { busy = ''; draw() }
 }
 const again = async (i) => { const r = await look(S.stage, i); found.by[i] = r.list }
 
@@ -67,18 +69,20 @@ const chat = (i) => { const L = found.by[i].filter((o) => WHY[o.kind] || o.kind 
 
 /* ---------- what it says ---------- */
 const go = async (o) => { if (S.cur !== o.slide) await goTo(o.slide); if (o.id) S.stage.tell('select', { ids: [o.id, o.otherId].filter(Boolean) }) }
-function open() { box.hidden = false; document.body.classList.add('checking'); $('#check').setAttribute('aria-pressed', 'true') }
-export function close() { run++; busy = ''; found = null; box.hidden = true; document.body.classList.remove('checking'); $('#check').setAttribute('aria-pressed', 'false') }
+function open() { box.hidden = false; document.body.classList.add('checking'); $('#check').setAttribute('aria-pressed', 'true'); $('#talk').setAttribute('aria-pressed', 'false') /* one panel at the side, one button lit */ }
+export function close() { run++; busy = ''; found = null; box.hidden = true; document.body.classList.remove('checking'); $('#check').setAttribute('aria-pressed', 'false'); $('#talk').setAttribute('aria-pressed', String(document.body.classList.contains('asking'))) }
 function draw() {
-  if (!found) return; const all = found.by.flat(), fixable = all.filter((o) => can(o) && !o.stuck), far = remote(), near = S.deck.files.size ? [] : besides(), y = box.scrollTop; left = all.length
-  const item = (o) => { const [head, more] = (SAY[o.kind] || (() => [o.kind]))(o); return el('li', el('button.go', { type: 'button', onclick: () => go(o) }, head, o.where ? el('small', `Only ${o.where}.`) : null, more ? el('small', more) : null, o.made ? el('small', 'The deck’s code writes this, so it has to change there.') : null, o.stuck ? el('small', 'No small change was enough here. Shorten the words, move something, or ask the chat.') : null), can(o) && !o.stuck ? btn(MEND[o.kind], () => one(o), { class: 'fix', disabled: !!busy }) : o.kind === 'missing' && o.id ? btn('Choose…', () => fire('picture', o.id), { class: 'fix' }) : o.kind === 'noalt' && o.id ? btn('Describe', () => go(o).then(() => { close(); setTimeout(() => $('#panel textarea')?.focus(), 150) }), { class: 'fix' }) : null) }
-  box.replaceChildren(...[el('header', el('h2', 'Check'), el('button.ib', { type: 'button', 'aria-label': 'Close Check', title: 'Close', onclick: close }, icon(I.X, 15))),
-    busy ? el('p.note', { role: 'status' }, busy) : el('p.note', { role: 'status' }, all.length ? `${plural(all.length, 'thing')} to look at on ${plural(found.by.filter((L) => L.length).length, 'slide')}.` : 'Nothing overlaps, runs off, or is too small or faint.'),
+  if (!found) return; const all = found.by.flat(), fixable = all.filter((o) => can(o) && !o.stuck), far = remote(), near = S.deck.files.size ? [] : besides(), y = box.scrollTop, wrong = all.filter((o) => o.kind !== 'gap').length; left = all.length
+  /* what is still to fill in is one line for a slide: a fresh deck has dozens, and none of them is a fault */
+  const holes = (L, i) => { const G = L.filter((o) => o.kind === 'gap'); return G.length ? el('li', el('button.go', { type: 'button', onclick: () => goTo(i) }, `${plural(G.length, 'place')} still to fill in`, el('small', [...new Set(G.map((o) => short(o.text, 34)))].slice(0, 4).join(', ') + (new Set(G.map((o) => o.text)).size > 4 ? ' and more' : '')))) : null }
+  const item = (o) => { const [head, more] = (SAY[o.kind] || (() => [o.kind]))(o); return el('li', el('button.go', { type: 'button', onclick: () => go(o) }, head, o.where ? el('small', `Only ${o.where}.`) : null, more ? el('small', more) : null, o.made ? el('small', 'The deck’s code writes this, so it has to change there.') : null, o.stuck ? el('small', 'No small change was enough here. Shorten the words, move something, or ask the AI.') : null), can(o) && !o.stuck ? btn(MEND[o.kind], () => one(o), { class: 'fix', disabled: !!busy }) : o.kind === 'missing' && o.id ? btn('Choose…', () => fire('picture', o.id), { class: 'fix' }) : o.kind === 'noalt' && o.id ? btn('Describe', () => go(o).then(() => { close(); setTimeout(() => $('#panel textarea')?.focus(), 150) }), { class: 'fix' }) : null) }
+  box.replaceChildren(...[el('header', el('button.cross', { type: 'button', 'aria-label': 'Close Check', title: 'Close', onclick: close }, icon(I.X, 15)), el('h2', 'Check')),
+    busy ? el('p.note', { role: 'status' }, flying(), busy) : el('p.note', { role: 'status' }, [wrong ? `${plural(wrong, 'thing')} to look at on ${plural(found.by.filter((L) => L?.some((o) => o.kind !== 'gap')).length, 'slide')}.` : 'Nothing overlaps, runs off, or is too small or faint.', all.length > wrong ? `${plural(all.length - wrong, 'place')} still to fill in.` : ''].filter(Boolean).join(' ')),
     !busy && fixable.length > 1 ? btn(`Mend ${fixable.length} of these now`, everything, { class: 'wide main' }) : null,
     far.length ? el('section', el('h3', 'Needs the internet'), el('p.note', `${plural(far.length, 'file')} from ${[...new Set(far.map((u) => new URL(u).host))].slice(0, 3).join(', ')}. In a room without a connection the deck will look wrong.`), btn('Put them in the file', () => fire('embed', far), { class: 'wide' })) : null,
     near.length ? el('section', el('h3', 'Files beside the deck'), el('p.note', `The deck expects ${near.slice(0, 3).join(', ')}${near.length > 3 ? ' and more' : ''} next to it. Send them along with it.`)) : null,
-    !busy && found.code?.length ? el('section', el('h3', 'The deck’s code'), el('p.note', `It reports ${found.code.length === 1 ? 'an error' : plural(found.code.length, 'error')}: ${found.code[0]}`), btn('Ask the chat', () => fire('ask', `The deck’s code reports this error: ${found.code[0]}. Find it and fix it.`, 'deck'), { class: 'wide' })) : null,
-    ...found.by.map((L, i) => (L?.length ? el('section', { 'aria-current': i === S.cur ? 'true' : null }, el('h3', el('button', { type: 'button', onclick: () => goTo(i) }, `Slide ${i + 1}`), el('span.dim', tidy(S.list.slides[i]?.title || '').slice(0, 34))), el('ul', L.map(item)), L.some((o) => WHY[o.kind] || o.kind === 'overlap') ? btn('Ask the chat to fix this slide', () => chat(i), { class: 'quiet' }) : null) : null)),
+    !busy && found.code?.length ? el('section', el('h3', 'The deck’s code'), el('p.note', `It reports ${found.code.length === 1 ? 'an error' : plural(found.code.length, 'error')}: ${found.code[0]}`), btn('Ask AI', () => fire('ask', `The deck’s code reports this error: ${found.code[0]}. Find it and fix it.`, 'deck'), { class: 'wide' })) : null,
+    ...found.by.map((L, i) => (L?.length ? el('section', { 'aria-current': i === S.cur ? 'true' : null }, el('h3', el('button', { type: 'button', onclick: () => goTo(i) }, `Slide ${i + 1}`), el('span.dim', tidy(S.list.slides[i]?.title || '').slice(0, 34))), el('ul', L.filter((o) => o.kind !== 'gap').map(item), holes(L, i)), L.some((o) => WHY[o.kind] || o.kind === 'overlap') ? btn('Ask AI to fix this slide', () => chat(i), { class: 'quiet' }) : null) : null)),
     !busy ? el('section', found.unsure ? el('p.note', `${plural(found.unsure, 'piece')} of text ${found.unsure === 1 ? 'lies' : 'lie'} over a picture, where contrast cannot be measured. Look at ${found.unsure === 1 ? 'it' : 'them'} yourself.`) : null, el('p.note', 'Sliders are tried at five places. Buttons are not pressed, so try those yourself.'), btn('Look again', check, { class: 'wide' })) : null].filter(Boolean))
   box.scrollTop = y
 }

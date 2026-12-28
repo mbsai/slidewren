@@ -4,6 +4,7 @@ import WORKER from 'pdfworker'
 import WASM from 'pdfwasm'
 import { inflate, bytes } from './drawings.mjs'
 import { escapeText } from './source.mjs'
+import { shapeFor, sizeAs } from './size.mjs'
 let lib = null
 /* the decoders for scans and faxes (JBIG2, CCITT, JPEG 2000) and for colour profiles are inside Slidewren, not fetched */
 class Inside { async fetch({ filename }) { if (!WASM[filename]) throw new Error('Not inside: ' + filename); return bytes(WASM[filename]) } }
@@ -21,9 +22,9 @@ const hex = (r, g, b) => '#' + [r, g, b].map((v) => Math.round(v).toString(16).p
 const FACES = [[/courier|mono|consol|menlo/i, 'IBM Plex Mono'], [/times|georgia|garamond|serif(?!.*sans)|roman|cambria|palatino|book|charter|cmr|nimbusrom|libertin|minion/i, 'Source Serif 4'], [/./, 'Inter']]
 export async function readPdf(buf, { FONTS = [], progress = () => {}, password } = {}) {
   const P = await load(), task = P.getDocument({ data: new Uint8Array(buf), ...SAFE, password }); let doc; try { doc = await task.promise } catch (e) { throw Error(/password/i.test(e.name) ? 'It is locked with a password. Save a copy without one, and open that.' : 'It is damaged, or not a PDF.') }
-  const names = new Set(), faces = (n) => { const own = FONTS.find((f) => n.replace(/[^a-z]/gi, '').toLowerCase().includes(f.name.replace(/[^a-z]/gi, '').toLowerCase())), k = own?.name || FACES.find(([r]) => r.test(n))[1]; names.add(k); return `'${k}', ${/Serif/.test(k) ? 'serif' : /Mono/.test(k) ? 'monospace' : 'sans-serif'}` }, slides = []; let scanned = 0; const N = Math.min(doc.numPages, 300), use = new Map(), info = await doc.getMetadata().catch(() => null)
+  const names = new Set(), faces = (n) => { const own = FONTS.find((f) => n.replace(/[^a-z]/gi, '').toLowerCase().includes(f.name.replace(/[^a-z]/gi, '').toLowerCase())), k = own?.name || FACES.find(([r]) => r.test(n))[1]; names.add(k); return `'${k}', ${/Serif/.test(k) ? 'serif' : /Mono/.test(k) ? 'monospace' : 'sans-serif'}` }, slides = []; let scanned = 0, high = 810, size = '16:9'; const N = Math.min(doc.numPages, 300), use = new Map(), info = await doc.getMetadata().catch(() => null)
   for (let n = 1; n <= N; n++) {
-    progress(n, N); const page = await doc.getPage(n), v0 = page.getViewport({ scale: 1 }), K = Math.min(1440 / v0.width, 810 / v0.height), Z = 1.6, view = page.getViewport({ scale: K * Z }), OX = (1440 - v0.width * K) / 2, OY = (810 - v0.height * K) / 2, W = Math.round(view.width), H = Math.round(view.height)
+    progress(n, N); const page = await doc.getPage(n), v0 = page.getViewport({ scale: 1 }), _ = n === 1 && (high = sizeAs((size = shapeFor(v0.width, v0.height) || '16:9')).high), K = Math.min(1440 / v0.width, high / v0.height), Z = 1.6, view = page.getViewport({ scale: K * Z }), OX = (1440 - v0.width * K) / 2, OY = (high - v0.height * K) / 2, W = Math.round(view.width), H = Math.round(view.height)
     const paint = async (words) => { const c = Object.assign(document.createElement('canvas'), { width: W, height: H }), x = c.getContext('2d', { willReadFrequently: true }); if (!words) x.fillText = x.strokeText = () => {}; await page.render({ canvas: null, canvasContext: x, viewport: view, background: '#ffffff' }).promise; return [c, x] }
     const [full, fx] = await paint(true), [bare, bx] = await paint(false), text = await page.getTextContent(), A = fx.getImageData(0, 0, W, H).data, B = bx.getImageData(0, 0, W, H).data
     /* runs of words → lines */
@@ -33,7 +34,7 @@ export async function readPdf(buf, { FONTS = [], progress = () => {}, password }
     const ink = (l) => { let best = 0, c = '#111111'; const x0 = Math.max(0, Math.floor(l.x * Z)), x1 = Math.min(W - 1, Math.ceil((l.x + l.w) * Z)), y0 = Math.max(0, Math.floor((l.y - l.size * 0.75) * Z)), y1 = Math.min(H - 1, Math.ceil((l.y + l.size * 0.1) * Z)), S = new Map(); for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x += 1) { const i = 4 * (y * W + x), d = Math.abs(A[i] - B[i]) + Math.abs(A[i + 1] - B[i + 1]) + Math.abs(A[i + 2] - B[i + 2]); if (d > 40) { const k = (A[i] >> 3) + ',' + (A[i + 1] >> 3) + ',' + (A[i + 2] >> 3), o = S.get(k) || [0, A[i], A[i + 1], A[i + 2], 0]; o[0]++; o[4] = Math.max(o[4], d); S.set(k, o) } } for (const o of S.values()) { const v = o[0] * o[4] ** 2; if (v > best) { best = v; c = hex(o[1], o[2], o[3]) } } return best ? c : '' }
     /* lines → paragraphs */
     const G = []; for (const l of lines) { l.c = ink(l); if (!l.c) { l.hidden = 1; continue } l.key = (r) => 0; const g = G.findLast?.((q) => { const p = q.at(-1), gap = l.y - p.y; return !l.turn && !p.turn && Math.abs(l.size - p.size) < p.size * 0.08 && l.c === p.c && gap > p.size * 0.8 && gap < p.size * 1.75 && (q.length < 2 || Math.abs(gap - (p.y - q.at(-2).y)) < p.size * 0.22) && (Math.abs(l.x - q[0].x) < p.size * 0.6 || Math.abs(l.x + l.w / 2 - p.x - p.w / 2) < p.size * 0.4 || Math.abs(l.x - p.x) < p.size * 0.6) && !/^\s*([•●▪‣◦–-]|\d+[.)])\s/.test(l.runs.map((r) => r.t).join('')) }); g ? g.push(l) : G.push([l]) }
-    const items = [], big = Math.max(0, ...G.filter((g) => g[0].y < 405).map((g) => g[0].size)); let titled = false
+    const items = [], big = Math.max(0, ...G.filter((g) => g[0].y < high / 2).map((g) => g[0].size)); let titled = false
     if (!G.length && lines.length === 0) scanned++
     /* what is left once the words are gone: one plain colour, or a picture */
     let plain = true; const e = [B[0], B[1], B[2]]; for (let i = 0; i < B.length && plain; i += 4) if (Math.abs(B[i] - e[0]) + Math.abs(B[i + 1] - e[1]) + Math.abs(B[i + 2] - e[2]) > 12) plain = false
@@ -43,6 +44,6 @@ export async function readPdf(buf, { FONTS = [], progress = () => {}, password }
       items.push({ x: OX + left, y: OY + top, w: Math.max(8, (g.length > 1 ? (right - left) * 1.03 : right - left) + 2), h: lead * g.length, rot: a.turn ? (a.turn * 180) / Math.PI : 0, tag: title ? 'h2' : 'p', flow: 1, fit: 1, wide: g.length === 1, words: g.length, css: `font-size: ${Math.round(a.size * 10) / 10}px; line-height: ${Math.round((lead / a.size) * 100) / 100}; font-family: ${fam}; font-weight: ${b ? 700 : 400}; color: ${a.c}${mid ? '; text-align: center' : ''}${g.length === 1 ? '; white-space: nowrap' : ''}`, html }) }
     const back = plain ? hex(...e) : '#ffffff', name = G.find((g) => g[0].size >= big * 0.97); slides.push({ bg: back, items, notes: '', name: titled ? '' : name ? '' : `Page ${n}` }); page.cleanup(); full.width = bare.width = 0
   }
-  const body = [...use].sort((a, b) => b[1] - a[1])[0]?.[0] || "'Inter', sans-serif"; names.add(/'([^']+)'/.exec(body)[1]); task.destroy?.(); return { slides, title: info?.info?.Title || '', body, head: body, names, faces: '', scanned, cut: doc.numPages > N ? doc.numPages - N : 0 }
+  const body = [...use].sort((a, b) => b[1] - a[1])[0]?.[0] || "'Inter', sans-serif"; names.add(/'([^']+)'/.exec(body)[1]); task.destroy?.(); return { slides, title: info?.info?.Title || '', body, head: body, names, faces: '', high: size, scanned, cut: doc.numPages > N ? doc.numPages - N : 0 }
 }
 export async function pdfPages(buf) { const P = await load(), task = P.getDocument({ data: new Uint8Array(buf), ...SAFE }); try { return (await task.promise).numPages } finally { task.destroy() } }

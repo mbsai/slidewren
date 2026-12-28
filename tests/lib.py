@@ -5,6 +5,53 @@ from browser import launch
 from playwright.sync_api import sync_playwright
 BENCH={n:HERE.parent/f'examples/{n}.html' for n in ['Campaign pitch','Hot weather','Investor pitch','Leaky model','Quarter review','Seat belts','Slow query review','Why we have seasons']}
 DECKS={**{p.stem:p for p in sorted((HERE/'decks').glob('*.html'))},**BENCH}
+# A group of tools that has no room is folded into a button with its name. A person clicks that button first, and so do the tests: before they use a tool in a folded group, they open it.
+from playwright.sync_api import Page,Locator
+_IN="e=>{const s=e.closest&&e.closest('#panel>section.folded:not(.out)');return !!s&&!e.closest('.fold')}"
+def _open(L):
+    # the row is drawn anew a moment after something is picked, so look twice
+    try:
+        if not L.count():return
+        L=L.first
+        if not L.evaluate("e=>!!(e.closest&&e.closest('#panel'))",timeout=2000):return
+        for _ in range(4):
+            if L.evaluate(_IN,timeout=2000):L.locator('xpath=ancestor::section[1]').locator('.fold').first.click(timeout=3000)
+            L.page.wait_for_timeout(60)
+            if not L.evaluate(_IN,timeout=2000):return
+    except Exception:pass
+def _do(L,act,k):
+    # nothing was done when it ran out of time, so if the group has folded in the meantime it is opened again
+    for _ in range(3):
+        _open(L)
+        if 'timeout' in k:break
+        try:return act(timeout=2500)
+        except Exception as e:
+            try:again='Timeout' in str(e) and L.count() and L.first.evaluate(_IN,timeout=1000)
+            except Exception:again=False
+            if not again:
+                if 'Timeout' in str(e):break
+                raise
+    return act()
+def _wrap():
+    for n in ['click','fill','select_option','check','uncheck','press','dblclick','hover','focus','type','set_checked','scroll_into_view_if_needed']:
+        if hasattr(Page,n):
+            def page(s,sel,*a,_f=getattr(Page,n),**k):return _do(s.locator(sel),lambda **t:_f(s,sel,*a,**{**k,**t}),k)
+            setattr(Page,n,page)
+        if hasattr(Locator,n):
+            def loc(s,*a,_f=getattr(Locator,n),**k):return _do(s,lambda **t:_f(s,*a,**{**k,**t}),k)
+            setattr(Locator,n,loc)
+    # what the tools offer counts as offered, folded or not
+    ALL="(f)=>{const F=[...document.querySelectorAll('#panel>section.folded')];F.forEach(s=>s.classList.remove('folded'));try{return f()}finally{F.forEach(s=>s.classList.add('folded'))}}"
+    _text,_vis,_wait,_lvis=Page.inner_text,Page.is_visible,Page.wait_for_selector,Locator.is_visible
+    def text(s,sel,**k):return s.evaluate("()=>("+ALL+")(()=>document.querySelector('#panel').innerText)") if sel=='#panel' else _text(s,sel,**k)
+    def vis(s,sel,**k):
+        _open(s.locator(sel));return _vis(s,sel,**k)
+    def wait(s,sel,**k):
+        if sel.startswith('#panel') and k.get('state','visible')=='visible':_wait(s,sel,**{**k,'state':'attached'});_open(s.locator(sel))
+        return _wait(s,sel,**k)
+    def lvis(s,**k):_open(s);return _lvis(s,**k)
+    Page.inner_text,Page.is_visible,Page.wait_for_selector,Locator.is_visible=text,vis,wait,lvis
+_wrap()
 def tab(g,name):
     """the row of tools above the slide: edit, design or turns"""
     if g.get_attribute(f'#tabs [data-t={name}]','aria-selected')!='true':g.click(f'#tabs [data-t={name}]')

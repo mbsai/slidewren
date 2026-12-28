@@ -5,6 +5,7 @@ import { load, SAFE } from './pdf.js'
 import { sheet } from './sheet.mjs'
 import { isTiff, tiff, range, paint } from './tiff.mjs'
 import { readPaper, trimmed, small, packed } from './paper.js'
+import { SCHEMA } from './skills.mjs'
 import { gather, unfold } from './doc.mjs'
 import { faulty } from './twice.mjs'
 import { raised, lift, spelled, accents, marked } from './levels.mjs'
@@ -36,7 +37,7 @@ async function cut(doc, buf, tell) {
     const page = await pdf.getPage(n), marks = await letters(page); hits.push(...raised(marks)); if (!L.some((f) => f.page === n)) continue
     tell(`Taking the figures from page ${n}…`); const v = page.getViewport({ scale: K }), c = canvas(v.width, v.height); await page.render({ canvas: null, canvasContext: c.getContext('2d', { willReadFrequently: true }), viewport: v, background: '#ffffff' }).promise
     const items = (await page.getTextContent()).items.filter((i) => i.str?.trim()), said = items.map((i) => i.str).join(' '), place = (i) => [i.transform[4] - page.view[0], page.view[3] - i.transform[5]]
-    for (const f of L.filter((f) => f.page === n)) { if (f.kind === 'figure' && doc.walls?.[n]) f.box = grown(f.box, c, K, [...doc.walls[n], ...L.filter((o) => o !== f && o.page === n).map((o) => o.box)].filter(Boolean), [page.view[2] - page.view[0], page.view[3] - page.view[1]]); const p = 3, o = trimmed(c, [(f.box.x - p) * K, (f.box.y - p) * K, (f.box.w + 2 * p) * K, (f.box.h + 2 * p) * K]); if (o) { f.url = packed(o); f.small = small(o); f.w = o.width; f.h = o.height }
+    for (const f of L.filter((f) => f.page === n)) { if (f.kind === 'figure' && doc.walls?.[n]) f.box = grown(f.box, c, K, [...doc.walls[n], ...L.filter((o) => o !== f && o.page === n).map((o) => o.box)].filter(Boolean), [page.view[2] - page.view[0], page.view[3] - page.view[1]]); const p = 3, o = trimmed(c, [(f.box.x - p) * K, (f.box.y - p) * K, (f.box.w + 2 * p) * K, (f.box.h + 2 * p) * K]); if (o) { f.url = packed(o); f.small = small(o, SCHEMA.test(`${f.name} ${f.text || ''}`) ? 1568 : 900); f.w = o.width; f.h = o.height }
       /* where the letters of its panels are printed, in percent */
       if (o && f.kind === 'figure') f.letters = marks.map((m) => [/^\(?([a-lA-L])[).]?$/.exec(m.s.trim())?.[1], ((m.x + m.w / 2) * K - o.from[0]) / o.width * 100, ((m.y - m.size * 0.35) * K - o.from[1]) / o.height * 100]).filter(([c, x, y]) => c && x > -1 && x < 101 && y > -1 && y < 101).map(([c, x, y]) => ({ c, x: Math.round(x * 10) / 10, y: Math.round(y * 10) / 10 }))
       /* a table in a frame, under a drawing that belongs to it: its title stands at the top of the frame */

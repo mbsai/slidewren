@@ -2,6 +2,7 @@
 import { escapeAttr } from './source.mjs'
 import { iso } from './iso.mjs'
 import { BIO, BIOLIKE } from './bio.mjs'
+import { WREN } from './wren.mjs'
 /* tags of ours that stand in a drawing */
 export const OURS = /<(draw|water|rain|snow|stars|bubbles|iso)\b/i
 const ISO = /<iso\b[^>]*>([\s\S]*?)<\/iso\s*>/gi
@@ -9,7 +10,7 @@ let MAP = null
 const inflated = (b64) => new Response(new Blob([Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('deflate')))
 export const inflate = (b64) => inflated(b64).text(), bytes = async (b64) => new Uint8Array(await inflated(b64).arrayBuffer())
 export const unpack = async (b64) => MAP || read(await inflate(b64))
-export function read(t) { return (MAP = new Map([...t.split('\n').map((l) => l.split('\t')), ...Object.entries(BIO)])) }
+export function read(t) { return (MAP = new Map([...t.split('\n').map((l) => l.split('\t')), ...Object.entries(BIO), ...Object.entries(WREN)])) }
 export const drawings = () => MAP
 const LIKE = { car: 'automobile', house: 'house-with-garden', home: 'house', wave: 'water-wave', waves: 'water-wave', phone: 'mobile-phone', computer: 'laptop', tree: 'deciduous-tree', bulb: 'light-bulb', lamp: 'light-bulb', earth: 'globe-showing-europe-africa', globe: 'globe-showing-europe-africa', world: 'globe-showing-europe-africa', planet: 'ringed-planet', moon: 'full-moon', bike: 'bicycle', truck: 'delivery-truck', lorry: 'delivery-truck', bag: 'backpack', torch: 'flashlight', medicine: 'pill', medicines: 'pill', plane: 'airplane', boat: 'sailboat', ship: 'ship', doctor: 'health-worker', worker: 'construction-worker', scientist: 'scientist', people: 'busts-in-silhouette', book: 'open-book', money: 'money-bag', coins: 'coin', box: 'package', heart: 'red-heart', brain: 'brain', shop: 'convenience-store', factory: 'factory', plant: 'potted-plant', seedling: 'seedling', germ: 'microbe', virus: 'microbe', bacteria: 'microbe', magnifier: 'magnifying-glass-tilted-left', clock: 'alarm-clock', time: 'hourglass-not-done', warning: 'warning', lightning: 'high-voltage', electricity: 'high-voltage', rain: 'cloud-with-rain', person: 'person-standing' }
 const flat = (n) => String(n || '').toLowerCase().trim().replace(/[’']/g, '').replace(/[\s_]+/g, '-')

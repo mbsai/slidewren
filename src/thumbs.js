@@ -8,18 +8,18 @@ export function still(html, ready) {
   f.onload = () => { try { const d = f.contentDocument; for (const e of [d.documentElement, ...d.querySelectorAll('[data-roll]')]) { const r = e.getAttribute('data-roll')?.split(','); if (r) (e === d.documentElement ? d.scrollingElement : e).scrollTo(+r[0], +r[1]) } } catch {} ready?.(f) }; f.srcdoc = html; return f
 }
 /* takes a hidden copy through its slides. Returns what it learned, or null if nobody wants it any more */
-export async function tour(f, l, each, { order, live = () => true } = {}) {
-  if (l.how === 'one') { const w = await f.ask('walk', {}, 60000); if (!live()) return null; return { steps: w.map(({ html, print, ...s }) => s), all: w } }
-  const counts = []; for (const i of order || l.slides.map((_, i) => i)) { await f.ask('go', { i }, 20000); counts[i] = await f.ask('count', { i }, 20000); const h = await f.ask('snap'), p = await f.ask('print'); if (!live()) return null; each(i, h, p) } return { counts }
+export async function tour(f, l, each, { order, fine = false, live = () => true } = {}) {
+  if (l.how === 'one') { const w = await f.ask('walk', { fine }, 60000); if (!live()) return null; return { steps: w.map(({ html, print, ...s }) => s), all: w } }
+  const counts = []; for (const i of order || l.slides.map((_, i) => i)) { await f.ask('go', { i }, 20000); counts[i] = await f.ask('count', { i }, 20000); const h = await f.ask('snap', { fine }), p = await f.ask('print'); if (!live()) return null; each(i, h, p) } return { counts }
 }
 export class Thumbs {
-  constructor() { this.html = new Map(); this.prints = new Map(); this.urls = new Map(); this.run = 0; this.seen = new IntersectionObserver((l) => l.forEach((e) => { e.target.near = e.isIntersecting; if (e.isIntersecting) this.draw(e.target) }), { rootMargin: '300px' }) }
-  clear() { this.run++; this.html.clear(); this.prints.clear(); for (const u of this.urls.values()) URL.revokeObjectURL(u); this.urls.clear(); this.scout?.close(); this.scout = null; for (const p of document.querySelectorAll('#list .slide .pic')) p.replaceChildren() }
+  constructor() { this.html = new Map(); this.bare = new Map(); this.prints = new Map(); this.urls = new Map(); this.run = 0; this.seen = new IntersectionObserver((l) => l.forEach((e) => { e.target.near = e.isIntersecting; if (e.isIntersecting) this.draw(e.target) }), { rootMargin: '300px' }) }
+  clear() { this.run++; this.html.clear(); this.bare.clear(); this.prints.clear(); for (const u of this.urls.values()) URL.revokeObjectURL(u); this.urls.clear(); this.scout?.close(); this.scout = null; for (const p of document.querySelectorAll('#list .slide .pic')) p.replaceChildren() }
   watch(n) { this.seen.observe(n) }
   /* pictures and fonts are held once, however many small slides use them */
   url(tag, data) { if (!this.urls.has(tag)) { const m = /^data:([^;,]+)[^,]*;base64,/.exec(data); if (!m) return data; try { const b = atob(data.slice(m[0].length)), a = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); this.urls.set(tag, URL.createObjectURL(new Blob([a], { type: m[1] }))) } catch { return data } } return this.urls.get(tag) }
   light(html) { const s = src(); return s.give(s.take(html), (t, d) => this.url(t, d)) }
-  put(i, html, print) { const k = this.key(i); this.html.set(k, this.light(html)); this.prints.set(k, print); const n = $(`#list .slide[data-i="${i}"]`); if (n) { n.stale = true; if (n.near !== false) this.draw(n) } fire('pictured', k) }
+  put(i, html, print) { const k = this.key(i); this.bare.set(k, src().take(html)); this.html.set(k, this.light(html)); this.prints.set(k, print); const n = $(`#list .slide[data-i="${i}"]`); if (n) { n.stale = true; if (n.near !== false) this.draw(n) } fire('pictured', k) }
   key(i) { const s = S.list?.slides[i]; return String(s?.id || 'n' + i) }
   draw(n) { const html = this.html.get(n.dataset.key), pic = $('.pic', n); if (!html || (!n.stale && pic.firstChild)) return; n.stale = false; const old = pic.firstChild; pic.append(still(html, (f) => { old?.remove(); f.classList.add('on') })) }
   /* one slide again, from the stage itself */

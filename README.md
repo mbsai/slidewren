@@ -2,9 +2,9 @@
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/slidewren-dark.svg"><img src="docs/img/slidewren.svg" alt="Slidewren" width="330"></picture>
 
-### Your AI writes the slides. You fix them by hand.
+### Make slides people can play with.
 
-A free slide editor for HTML presentations. Drag, type and recolour like in PowerPoint.<br>Sliders, quizzes and 3D stay alive, and the deck opens in any browser.
+Slidewren is a free, open-source HTML presentation maker for Mac, Windows and Linux. Build a deck from scratch without writing code, or let AI draft it for you. Then edit everything directly, and share it as one file that opens in any browser.
 
 [![Download](https://img.shields.io/github/v/release/mbsai/slidewren?label=Download&color=ff5b35)](https://github.com/mbsai/slidewren/releases/latest)
 [![Tests](https://github.com/mbsai/slidewren/actions/workflows/test.yml/badge.svg)](https://github.com/mbsai/slidewren/actions/workflows/test.yml)
@@ -12,53 +12,84 @@ A free slide editor for HTML presentations. Drag, type and recolour like in Powe
 
 **[Download for Mac, Windows and Linux](https://github.com/mbsai/slidewren/releases/latest)** · [What it can do](docs/GUIDE.md) · [Report a problem](https://github.com/mbsai/slidewren/issues/new/choose)
 
-<img src="docs/img/demo.gif" alt="Editing a slide in Slidewren: new words, new colours, moving a drawing, and a slider that works" width="860">
+<img src="docs/img/demo.gif" alt="Slidewren connects to Claude Code, asks for a deck about noise-cancelling headphones, and the finished slides are edited, recoloured and tried out" width="860">
+
+<sub>A real draft by Claude Code. The wait of about 80 seconds is shortened.</sub>
 
 </div>
 
-## Why
+## Why Slidewren
 
-Chatbots make surprisingly good HTML slides. Then you want to move one box, and it takes three prompts, and something else breaks.
+Some ideas are easier to grasp when you can try them: a slider that shows what a change does, a quiz that shows what the room understood, a model you can turn around. An AI can build slides like these. But then even a small edit goes back to the AI: you describe the change, wait for the deck to be made again, and check that nothing else moved.
 
-Slidewren opens that deck and lets you change it with the mouse. Only the piece you touch changes; the rest of the file stays as it was. And when you do want the AI again, it works on one slide and shows you before and after.
+In Slidewren you make that edit yourself. Click a heading and type. Drag a picture, correct a number in a chart, recolour an arrow. Ask the AI when you want something new, and see each change before it goes in.
 
-## Start from one of these
+## What sets it apart
 
-Eight finished decks come with it. Every word, picture and number can be changed.
+### Start from what you have
+
+Drop in a PDF, a Word file, a spreadsheet or a scan. Slidewren reads its text, tables, figures and formulas on your computer, and the AI builds the talk from them. Numbers in tables are copied from the document cell by cell, never retyped by the AI. Slidewren lists the numbers it could not find in your document, so you know what to check.
+
+### Diagrams people can read
+
+Give the AI a picture of a long flowchart that nobody can read from the back row. It redraws it as boxes and arrows, over as many slides as it needs. Turn it to run across or down. Move a box and its arrows follow. Check the result against the original, as with anything an AI reads.
+
+### Slides that respond
+
+Add a quiz that keeps the score, sliders that work out a result, numbered notes on a picture, or a 3D model that people can turn. Make one yourself, or describe it to the AI. A 3D model can come from your own file, from a free online library of more than 500, or be built by the AI from your description. They all keep working in the file you send, with nothing to install.
+
+### Charts that build up as you speak
+
+29 kinds of chart, from columns and pies to flows, box plots and survival curves. They can grow on the slide, or appear one part at each click.
+
+### The AI you already have
+
+If you already pay for Claude Code, Codex or Antigravity, Slidewren can use that plan. You can also use a key for Claude, OpenAI, Gemini, OpenRouter and others.
+
+No plan or key? Fill in the form on the first screen and press “Copy for my chat”. Paste that into ChatGPT, Claude or any other chat, then paste the reply back into the same form. Slidewren turns it into slides.
+
+When you ask the AI to change a deck, Slidewren shows you the slide before and after. Nothing changes until you say yes.
+
+### Pitches, lessons and everything between
+
+69 templates sorted by occasion, 57 looks from quiet to loud, and 60 slide layouts. Write in the languages your computer can type, and use the fonts installed on it.
+
+### Posters, flyers and any other size
+
+<img src="docs/img/sheets.webp" alt="A conference poster in columns, a poster for an event and a flyer, all about wrens" width="860">
+
+Start an academic poster from one of 17 templates, portrait or landscape, or make an event poster, a flyer or a folded leaflet. AI can draft the posters and flyers for you, from your notes or from a document. 36 sizes are ready, from phone screens to A0 and roll-up banners, or type your own. Change the size of a finished deck and its slides are laid out again. Add a QR code, and save a PDF at the real size, with extra at the edges for a print shop. Or save it as a PNG or JPEG at the DPI you need.
+
+### Your organisation's colours
+
+Paste your colour codes, or take them from a PowerPoint template. Every look then uses them, and Slidewren picks the pairs that can be read. If your rules are strict, it keeps the charts and the AI to those colours too.
+
+### Ready for research talks
+
+Plot repeats and dose-response curves from your own numbers. Open microscope TIFFs with their scale bars. Split a figure into its panels, one to a slide. Equations, reactions, references and 33 biology drawings are built in.
+
+### Your existing decks
+
+Bring in PowerPoint files (.pptx), reveal.js decks and HTML slides from any chatbot. Text, tables and charts from a .pptx stay editable, and the charts keep their numbers.
+
+### One file, and it is yours
+
+A deck is an ordinary HTML file that works offline. There is no account and no tracking, and nothing goes to an AI until you send it.
+
+The everyday tools are there as well, from tables and shapes to transitions, speaker notes and PDF export. [The guide](docs/GUIDE.md) covers them all.
+
+## Example decks
+
+These come with Slidewren. Open one, make it yours, or start from a blank slide.
 
 | | | |
 |:-:|:-:|:-:|
-| ![](docs/img/campaign.webp) | ![](docs/img/seasons.webp) | ![](docs/img/investor.webp) |
-| **Campaign pitch** | **School lesson** | **Investor pitch** |
+| ![](docs/img/wren.webp) | ![](docs/img/seasons.webp) | ![](docs/img/investor.webp) |
+| **A story in moving drawings** | **School lesson** | **Investor pitch** |
 | ![](docs/img/study.webp) | ![](docs/img/code.webp) | ![](docs/img/engineering.webp) |
 | **Study talk** | **Data science, with code** | **Engineering review** |
-| ![](docs/img/advice.webp) | ![](docs/img/orbit.webp) | ![](docs/img/board.webp) |
-| **Public advice** | **Sliders the class can move** | **Board paper** |
-
-Or start blank: 14 slide layouts, 17 looks, 16 colour schemes.
-
-## What you get
-
-**Edit like you know how**
-- Double-click words, drag things, line them up, group, turn, copy a style, undo everything
-- Charts, tables, shapes, equations, references, films, 1,260 ready-made drawings
-- Morph and eleven other transitions, step-by-step reveals, a 3D world behind the slides
-- Speaker notes on a second screen, a pen, a pointer, a clock
-
-**Bring what you have**
-- HTML decks from any chatbot, reveal.js decks, PowerPoint files, PDFs
-- Drop a paper or a report and get a first draft. Numbers in tables are copied from the document, not retyped by the AI
-- Up to 12 pictures on a slide, laid out for you
-
-**Use the AI you already have**
-- Your Claude Code, Codex or Antigravity plan, with no key
-- A key for Claude, OpenAI, Gemini, OpenRouter and others, including free models
-- Or none: copy the request into any chat, paste the answer back
-
-**Keep your work yours**
-- Decks are ordinary HTML files. Send one to anybody, and it opens in any browser without Slidewren
-- No account, no tracking. Documents are read on your computer, and only what you send to an AI leaves it. Once a day the app asks GitHub for a newer version; you can switch that off
-- It saves by itself, and asks before it closes on unsaved work
+| ![](docs/img/advice.webp) | ![](docs/img/campaign.webp) | ![](docs/img/board.webp) |
+| **Public advice** | **Campaign pitch** | **Board report** |
 
 ## Install
 
@@ -69,34 +100,37 @@ Or start blank: 14 slide layouts, 17 looks, 16 colour schemes.
 | **Linux** | [`linux-x64.deb`](https://github.com/mbsai/slidewren/releases/latest) or `.tar.gz` | Ubuntu 24.04 or newer. Debian 13 and Fedora should work, but nobody has tried them yet |
 | **Any browser** | [`Slidewren.html`](https://github.com/mbsai/slidewren/releases/latest) | One file, no install. Without the AI programs and the full document reader |
 
-Before it goes out, each installer is [installed and used](https://github.com/mbsai/slidewren/actions/workflows/installers.yml) on clean machines: Windows Server 2022 and 2025, Ubuntu 24.04 and macOS 15.
+Every release is [installed and tested](https://github.com/mbsai/slidewren/actions/workflows/installers.yml) on clean Windows Server 2022 and 2025, Ubuntu 24.04 and macOS 15 machines before it is published.
 
-The apps are not signed yet, so your system asks once:
+The apps are not signed yet, so your system asks for confirmation the first time:
 
 - **Mac:** open it, choose Done, then System Settings → Privacy & Security → Open Anyway.
 - **Windows:** More info → Run anyway.
 
-About 450 MB, most of it the document reader and its models, which work without internet.
+The download is about 450 MB. Most of that is the document reader, which works without internet.
 
-## Good to know
+The app saves as you work and looks for a new version once a day. You can switch that check off.
 
-- Slides that a deck's own code draws can be reworded and restyled, but not moved around until you convert the deck.
-- Slides are 16:9. There is no export to PowerPoint; there is HTML and PDF.
-- Google's terms forbid using Antigravity as a "raw model proxy". It is not clear whether asking it from Slidewren counts, so that one is your decision.
-- What an AI writes can be wrong. Slidewren lists the numbers in a draft that are not in your document, so you can check them.
+## Current limits
 
-The whole list is in [the guide](docs/GUIDE.md).
+- Decks export to HTML, PDF, PNG and JPEG, not to .pptx.
+- One deck has one size. Colours are for screens (RGB). A print shop that needs CMYK converts the PDF.
+- Several people cannot work on a deck at once, and there are no comments.
+- In some HTML decks the slides are drawn by code. You can reword and restyle these straight away, and move things once you convert the deck. Converting makes their interactive parts still.
+- Text in a PDF opened as a deck can be edited. The rest of each page is one picture.
+- An AI can be wrong. Read a draft against your sources before you present it.
+- Google's terms forbid using Antigravity as a "raw model proxy". It is unclear whether using it from Slidewren counts, so that choice is yours.
 
-## Take part
+[The guide](docs/GUIDE.md) has the full list.
 
-If Slidewren saves you a few rounds with a chatbot, a star helps other people find it.
+## Contributing
 
-To work on the code, see [CONTRIBUTING.md](CONTRIBUTING.md).
+Bug reports, ideas and code are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) explains how to build and test Slidewren. If you find it useful, a star helps others discover it.
 
-### Write to us
+### Contact
 
-Something wrong, or missing? [Open an issue](https://github.com/mbsai/slidewren/issues/new/choose), where everyone can read it, or write to [mbsai.research@gmail.com](mailto:mbsai.research@gmail.com).
+[Open an issue](https://github.com/mbsai/slidewren/issues/new/choose) to report a problem in public, or write to [mbsai.research@gmail.com](mailto:mbsai.research@gmail.com).
 
 ## Licence
 
-[MIT](LICENSE). It stands on the work of others: [Electron](https://www.electronjs.org), [Docling](https://github.com/docling-project/docling.rs), [three.js](https://threejs.org), [PDF.js](https://mozilla.github.io/pdf.js/), [Lucide](https://lucide.dev), [Fluent Emoji](https://github.com/microsoft/fluentui-emoji), [Lottie](https://airbnb.io/lottie/), [parse5](https://parse5.js.org) and open fonts. Their notices are in [`fonts/`](fonts), in [`parser/`](parser) and at the top of `Slidewren.html`.
+[MIT](LICENSE). It stands on the work of others: [Electron](https://www.electronjs.org), [Docling](https://github.com/docling-project/docling.rs), [three.js](https://threejs.org), [PDF.js](https://mozilla.github.io/pdf.js/), [Poly Haven](https://polyhaven.com) for 3D models, [Lucide](https://lucide.dev), [Fluent Emoji](https://github.com/microsoft/fluentui-emoji), [Lottie](https://airbnb.io/lottie/), [parse5](https://parse5.js.org) and open fonts. Their notices are in [`fonts/`](fonts), in [`parser/`](parser) and at the top of `Slidewren.html`.

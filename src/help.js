@@ -2,8 +2,9 @@
 import VERSION from 'version'
 import { $, el, icon } from './dom.js'
 import * as I from './icons.js'
-import { on, say } from './app.js'
+import { on, say, sorry } from './app.js'
 import { btn } from './panel.js'
+import { flying } from './logo.js'
 import { menu } from './sorter.js'
 import { keysBox } from './extras.js'
 import { inApp, PASS } from './service.mjs'
@@ -48,14 +49,14 @@ const look = async () => { found = inApp ? await ask('look') : await latest(VERS
 export async function updates() {
   const box = el('div'), own = el('input', { type: 'checkbox', checked: auto(), onchange: () => kept('updates', own.checked ? 'on' : 'off') }), stop = new AbortController()
   const d = dialog('update', el('h2', 'Updates'), box, inApp ? el('label.check', own, 'Look once a day by itself') : null); d.addEventListener('close', () => stop.abort()); const show = (...x) => box.replaceChildren(...x.flat().filter(Boolean)), bye = (t = 'Close') => btn(t, () => d.close())
-  show(el('p', { role: 'status' }, 'Looking…')); let f; try { f = await look() } catch (e) { return show(el('p', { role: 'status' }, e.message), el('div.row', btn('Open the download page', () => out(RELEASES)), bye())) }
+  show(el('p', { role: 'status' }, flying(), 'Looking…')); let f; try { f = await look() } catch (e) { return show(el('p', { role: 'status' }, e.message), el('div.row', btn('Open the download page', () => out(RELEASES)), bye())) }
   if (!f) return show(el('p', { role: 'status' }, `You have the newest version, ${VERSION}.`), el('div.row', bye()))
   const page = btn('Open the download page', () => out(f.page)), offer = (m) => show(el('p', { role: 'status' }, m || `Slidewren ${f.version} is there. You have ${VERSION}.`), f.news ? el('pre.news', f.news.replace(/[#*`]/g, '').trim()) : null, el('div.row', f.file && inApp ? el('button.main', { type: 'button', onclick: go }, `Download it (${Math.round(f.file.size / 1e6)} MB)`) : null, page, bye('Later')))
   const go = async () => {
-    const bar = el('progress', { max: 1, value: 0 }), t = el('p', { role: 'status' }, 'Downloading. You can go on working after closing this, but then the download stops.'); show(t, bar, el('div.row', bye('Stop')))
+    const bar = el('progress', { max: 1, value: 0 }), t = el('p', { role: 'status' }, 'Downloading. You can go on working after closing this, but then the download stops.'); show(el('div.wait', flying(), t), bar, el('div.row', bye('Stop')))
     let r; try { r = await ask('get', (n) => { bar.value = n }, stop.signal) } catch (e) { if (d.isConnected) offer(e.message); return }
     const how = { mac: 'Slidewren closes and a window opens. Drag Slidewren into Applications there, choose Replace, and open it again.', win: 'Slidewren closes and the setup opens. Your decks stay.', linux: `It is in your Downloads folder. Install it with: sudo apt install ./${f.file.name}`, tar: 'It is in your Downloads folder. Unpack it and follow READ ME FIRST.txt.' }[r.kind]
-    show(el('p', { role: 'status' }, `Slidewren ${f.version} is downloaded. ${how}`), el('div.row', el('button.main', { type: 'button', onclick: async () => { d.close(); await ask('open').catch((e) => say(e.message)) } }, /linux|tar/.test(r.kind) ? 'Show the file' : 'Close and install'), bye('Later')))
+    show(el('p', { role: 'status' }, `Slidewren ${f.version} is downloaded. ${how}`), el('div.row', el('button.main', { type: 'button', onclick: async () => { d.close(); await ask('open').catch((e) => sorry(e.message)) } }, /linux|tar/.test(r.kind) ? 'Show the file' : 'Close and install'), bye('Later')))
   }
   offer()
 }
@@ -66,7 +67,7 @@ const help = btn(icon(I.Help, 15), () => menu(help, ITEMS().map(([name, go]) => 
 $('#view [aria-label="Keyboard shortcuts"]').after(help)
 function draw() {
   const P = $('#start .page'); if (!P) return; $('#start .about')?.remove(); $('#start .newone')?.remove()
-  if (found) P.querySelector('.lead')?.after(el('section.newone', el('span', `Slidewren ${found.version} is there. You have ${VERSION}.`), el('button.main', { type: 'button', onclick: updates }, 'See what is new')))
+  if (found) (P.querySelector('.lead') || P.querySelector('.top')).after(el('section.newone', el('span', `Slidewren ${found.version} is there. You have ${VERSION}.`), el('button.main', { type: 'button', onclick: updates }, 'See what is new')))
   P.append(el('footer.about', el('span', `Slidewren ${VERSION}`), ...ITEMS().slice(1).map(([t, f]) => el('button', { type: 'button', onclick: f }, t))))
 }
 on('home', draw); draw()

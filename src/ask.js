@@ -11,14 +11,18 @@ import * as talk from './talk.mjs'
 import { slidesLike } from './bring.mjs'
 import { compare } from './compare.js'
 import { drafted, askKitSlide, askWithin, askWhole } from './kit.mjs'
+import { sizeOf } from './size.mjs'
+import { flying, working } from './logo.js'
 import { lessons, DRAWING, MOTION, SCIENCE, ISOMETRIC } from './skills.mjs'
-import { worldOf, madeHere, simple, groundOf, signs, lay, dress, supply, drawn, fitted, resize, eased, simple as plainly } from './again.js'
+import { worldOf, madeHere, ours, simple, groundOf, signs, lay, dress, supply, drawn, fitted, resize, eased, simple as plainly } from './again.js'
 import { ORDERS, askOrders, readOrders, carry, slim, kept } from './orders.mjs'
 import { askArrange } from './arrange.mjs'
 import { offered, cropped } from './figures.js'
 import { askPanels } from './letters-of.mjs'
 import { passages, askPaper, askFigures } from './doc.mjs'
 import { drop, usable } from './drops.js'
+import { small } from './paper.js'
+import { REBUILD, SCHEMA } from './skills.mjs'
 import { ask as choose } from './files.js'
 import FONTS from 'fonts'
 import { closed } from './shot.js'
@@ -63,13 +67,13 @@ async function known2(words, html, deck) {
 async function request(words) {
   const s = src(), i = S.cur, n = S.list.slides.length, ids = slideIds(), size = S.list.size || [1920, 1080], p = about && S.picked[0]?.id && !S.picked[0].isSlide ? S.picked[0] : null, rec = { ...s.keep(), ids, at: i, slide: ids[i], how, when: Date.now() }
   const given = files.map((f) => ({ ...f, seen: !!key?.sees })), extra = (mine) => (free() ? '\n\n' + askOrders({ fonts: FONTS.map((f) => f.name), kit: mine, n }) : '') + talk.askFiles(given)
-  let text = ''; if (how !== 'deck' && !free()) { const c = how === 'slide' && (await parts()); if (c) { rec.how = 'code'; rec.spans = c.spans; text = talk.askCode({ words, parts: c.text, says: c.says, n: i + 1 }) } else rec.how = 'deck' }
+  const V = await views(words); let text = ''; if (how !== 'deck' && !free()) { const c = how === 'slide' && (await parts()); if (c) { rec.how = 'code'; rec.spans = c.spans; text = talk.askCode({ words, parts: c.text, says: c.says, n: i + 1 }) } else rec.how = 'deck' }
   const mine = free() && madeHere(s), craft = lessons(words), more = craft.length ? '\n\n' + [...new Set(craft.includes(MOTION) || craft.some((x) => x === SCIENCE || x === ISOMETRIC) ? [DRAWING, ...craft] : craft)].join('\n\n') : ''
-  if (!text && rec.how === 'slide') text = talk.askSlide({ words, more: mine && simple(s, ids[i]) && !p ? askWithin({ words, pictures: signs, world: worldOf(s) }) : more, titles: S.list.slides.map((x) => x.title || 'No heading'), html: s.html(s.node(ids[i])), css: group(s, await styles(i)), size, picked: p && s.html(s.node(p.id)), n: i + 1, of: n })
-  if (!text && rec.how === 'new' && mine) text = askKitSlide({ words, titles: S.list.slides.map((x) => x.title || 'No heading'), n: i + 1, look: own(s), pictures: signs, ground: groundOf(s, ids[i]), inside: tidy(said(s.node(ids[i]))).slice(0, 1500), world: worldOf(s) })
+  if (!text && rec.how === 'slide') text = talk.askSlide({ words, more: free() && ours(s) && !p ? askWithin({ hand: !simple(s, ids[i]), words, pictures: signs, world: worldOf(s), high: sizeOf(s.text) }) : more, titles: S.list.slides.map((x) => x.title || 'No heading'), html: s.html(s.node(ids[i])), css: group(s, await styles(i)), size, picked: p && s.html(s.node(p.id)), n: i + 1, of: n })
+  if (!text && rec.how === 'new' && free() && ours(s)) text = askKitSlide({ words, titles: S.list.slides.map((x) => x.title || 'No heading'), n: i + 1, look: own(s), pictures: signs, ground: groundOf(s, ids[i]), inside: tidy(said(s.node(ids[i]))).slice(0, 1500), world: worldOf(s), high: sizeOf(s.text) })
   if (!text && rec.how === 'new') text = talk.askNew({ words, more, html: s.html(s.node(ids[i])), css: group(s, await styles(i)), size, n: i + 1, titles: S.list.slides.map((x) => x.title || 'No heading') })
-  if (!text && mine) text = askWhole({ words, n, slides: slim(s, ids), fixed: ids.flatMap((id, k) => (plainly(s, id) ? [] : [k + 1])), pictures: signs, world: worldOf(s) })
-  if (!text) text = talk.askDeck({ words, text: talk.light(s).text, n, more }); if (free() && (rec.how === 'slide' || /\b(re-?)?(arrange|align|line (it|them|these|everything) up|tidy)/i.test(words))) text += askArrange(await S.stage.ask('pieces', { i }), i + 1); if (free()) text += await known2(words, rec.how === 'deck' ? s.text : s.html(s.node(ids[i])), rec.how === 'deck'); text += extra(mine) + `\n\nOnce more, what I ask: ${words.trim()}\n`; rec.words = words; posed = { text, rec }; return posed
+  if (!text && mine) text = askWhole({ words, n, slides: slim(s, ids), fixed: ids.flatMap((id, k) => (plainly(s, id) ? [] : [k + 1])), pictures: signs, world: worldOf(s), high: sizeOf(s.text) })
+  if (!text) text = talk.askDeck({ words, text: talk.light(s).text, n, more }); if (free() && (rec.how === 'slide' || /\b(re-?)?(arrange|align|line (it|them|these|everything) up|tidy)/i.test(words))) text += askArrange(await S.stage.ask('pieces', { i }), i + 1); if (free()) text += await known2(words, rec.how === 'deck' ? s.text : s.html(s.node(ids[i])), rec.how === 'deck'); text += extra(mine) + askViews(V, files.some((f) => f.tag)) + `\n\nOnce more, what I ask: ${words.trim()}\n`; rec.words = words; posed = { text, rec, views: V }; return posed
 }
 export async function copyText(t) { try { await navigator.clipboard.writeText(t); return true } catch { const a = el('textarea', { style: { position: 'fixed', opacity: '0' } }); a.value = t; document.body.append(a); a.select(); let ok = false; try { ok = document.execCommand('copy') } catch {} a.remove(); return ok } }
 /* for when a browser will not let a page fill the clipboard */
@@ -84,12 +88,12 @@ const ask = () => { field.focus(); field.placeholder = 'Write here what should c
 async function send() {
   await stopTyping()
   const w = field.value.trim(); if (!w) return ask(); if (!key?.model) return setKey(true); trouble = null; const stop = new AbortController(); busy = { stop, n: 0, at: Date.now() }; draw()
-  const tick = setInterval(() => { const t = $('.wait', box); if (t) t.textContent = waiting() }, 500)
+  const tick = setInterval(() => { const t = $('.wait p', box); if (t) t.textContent = waiting() }, 500)
   try { const { text, rec } = await request(w); remember(rec); const all = await written(text, stop.signal, (_, all) => { if (busy) busy.n = all.length }, seen()); busy.read = true; draw(); await take(all) }
   catch (e) { busy = null; if (e.message !== 'Stopped.') trouble = { text: e.message } } finally { clearInterval(tick); busy = null; draw() }
 }
 /* one request to the model that is connected */
-export const written = (text, signal, more, pics) => { const k = key; return through('write', k, { model: k.model, text, most: k.most, effort: k.effort, pictures: pics }, signal, more, () => { k.effort = ''; const was = known.get(k.service); if (was?.model === k.model) was.effort = ''; say(`${k.name} does not take that effort, so it answers with its own.`, null, 6000); tellKey() }) }
+export const written = (text, signal, more, pics) => { const k = key, over = working('The AI is working'); return through('write', k, { model: k.model, text, most: k.most, effort: k.effort, pictures: pics }, signal, more, () => { k.effort = ''; const was = known.get(k.service); if (was?.model === k.model) was.effort = ''; say(`${k.name} does not take that effort, so it answers with its own.`, null, 6000); tellKey() }).finally(over) }
 const waiting = () => { const t = Math.round((Date.now() - busy.at) / 1000); return busy.read ? 'The answer is here. Slidewren is trying it on the slides…' : busy.n ? `Writing the answer, ${busy.n.toLocaleString()} letters so far…` : `Waiting for ${key.name || 'the service'}, ${t} s…` }
 /* every service connected in this window. Nothing of this is written down anywhere */
 const known = new Map(), tellKey = () => { draw(); fire('key', key) }
@@ -137,11 +141,22 @@ function asked() { const ids = slideIds(), x = (S.deck.sent || []).find((x) => !
 async function mend(reply, faults, words) {
   const wrong = talk.askMend(faults), back = ['Look at the first answer again', () => take(reply)]
   if (!key?.model || !posed) { if (!(await copyText(wrong))) byHand(wrong); else say('Copied. Paste it into the same chat, then paste the new answer here.', null, 8000); return }
-  const stop = new AbortController(); busy = { stop, n: 0, at: Date.now() }; const tick = setInterval(() => { const t = $('.wait', box); if (t) t.textContent = waiting() }, 500); let all = ''; draw()
+  const stop = new AbortController(); busy = { stop, n: 0, at: Date.now() }; const tick = setInterval(() => { const t = $('.wait p', box); if (t) t.textContent = waiting() }, 500); let all = ''; draw()
   try { all = await written(`${posed.text}\n\n----- You answered -----\n${reply}\n\n----- Look again -----\n${wrong}`, stop.signal, (_, a) => { if (busy) busy.n = a.length }, seen()) } catch (e) { trouble = { text: e.message === 'Stopped.' ? 'Stopped. Nothing has changed.' : e.message, act: back } } finally { clearInterval(tick); busy = null; draw() }
   if (all) { await take(all); if (trouble && !trouble.act) { trouble.act = back; draw() } } void words
 }
-const seen = () => (key?.sees ? files.filter((f) => f.small).map((f) => f.small) : [])
+const seen = () => (key?.sees ? [...files.filter((f) => f.small).map((f) => f.small), ...(posed?.views || []).map((v) => v.small)] : [])
+/* the pictures a request is about: the one that is picked, those of this slide, and a figure of the document that is named. An AI that can see gets them large enough to read small print */
+let look = true
+const onSlide = () => { const s = src(), id = slideIds()[S.cur], n = id && s.node(id); return n ? [...new Set(s.html(n).match(/forma:picture-\d+/g) || [])].filter((t) => s.assets.has(t)) : [] }
+async function views(words) {
+  if (!key?.sees || !free()) return []; const s = src(), p = about && S.picked[0]?.id && !S.picked[0].isSlide ? s.html(s.node(S.picked[0].id)).match(/forma:picture-\d+/)?.[0] : '', given = new Set(files.map((f) => f.tag)), out = []
+  if (look && how !== 'deck') for (const t of p ? [p] : onSlide().slice(0, 4)) if (!given.has(t)) out.push({ tag: t, url: s.assets.get(t), name: `${p ? 'the picture I picked' : 'on this slide'}${picOf(t) ? `, ${picOf(t).name}` : ''}` })
+  if (along) { const F = (S.deck.doc?.figs || []).map((f, i) => ({ ...f, tag: `forma:figure-${i + 1}` })), no = [...words.matchAll(/\b(?:fig(?:ure|\.)?|scheme|abb(?:ildung|\.)?|figura|図|图)\s*([A-Z]?\d+)/gi)].map((m) => m[1].toLowerCase()), named = F.filter((f) => no.includes(/([A-Z]?\d+)\s*$/i.exec(f.name || '')?.[1]?.toLowerCase())); for (const f of (named.length ? named : SCHEMA.test(words) && !out.length ? F.filter((f) => SCHEMA.test(f.text || '')) : []).slice(0, 2)) if (f.url) out.push({ tag: f.tag, url: f.url, name: f.name }) }
+  const L = []; for (const v of out) try { L.push({ ...v, small: small(await inked(v.url), 1568) }) } catch {} return L
+}
+const inked = async (url) => { const i = new Image(); i.src = url; await i.decode(); const c = document.createElement('canvas'), k = i.naturalWidth ? 1 : 0; c.width = k ? i.naturalWidth : 1400; c.height = k ? i.naturalHeight : 900; const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(i, 0, 0, c.width, c.height); return c }
+const askViews = (V, given) => (V.length ? `\n\nPictures of the deck that I send along${given ? ', after the ones above' : ''}, in this order, so that you can look at them: ${V.map((v) => `${v.tag} (${v.name})`).join('; ')}.\n${REBUILD}` : /forma:picture-\d/.test(src().text) && !key?.sees ? '\n\nYou may not be able to see the pictures of the deck. If what I ask needs what is in one and it does not come with this request, do not rebuild it from its caption: say in one sentence that you need the picture.' : '')
 /* files that go along with the request */
 async function attach(L) {
   if (!S.deck) return; const no = L.map((f) => (/\.pdf$/i.test(f.name) ? '' : closed(f.name))).find(Boolean); if (no) say(no, null, 9000); const good = L.filter(usable); if (!good.length) return no || say('Drop pictures, plots (also as PDF or TIFF), or a table or notes as CSV or text.'); for (const f of good.slice(0, 12 - files.length)) try { files.push(await drop(f)) } catch (e) { say(e.message) } if ((L.length > good.length && !no) || good.length > 12) say('Some files were left out: Ask AI takes up to 12 pictures, tables or notes at once.'); draw(); field.focus()
@@ -150,16 +165,16 @@ async function attach(L) {
 const pics = async (s) => { const M = new Map(files.filter((f) => f.tag).map((f) => [f.tag, f])); for (const [tag, data] of s.assets) if (!M.has(tag) && /^forma:picture-/.test(tag) && s.text.includes(tag)) { const i = new Image(); i.src = data; await i.decode().catch(() => 0); if (i.naturalWidth) M.set(tag, { tag, w: i.naturalWidth, h: i.naturalHeight, dark: true, clear: false }) } return M }
 /* jobs for many slides, done by Slidewren */
 async function perform(reply, s) {
-  const list = readOrders(reply); if (!list.length) throw Error('There is no job in this answer that Slidewren knows.'); const ids = slideIds(), B = open({ ...s.keep(), ids }), T = open({ ...s.keep(), ids }), mine = madeHere(s), W = { ...(await S.stage.ask('words')), size: S.list.size, reveal: S.list.reveal, cur: S.cur, pieces: {} }, more = []
+  const list = readOrders(reply); if (!list.length) throw Error('There is no job in this answer that Slidewren knows.'); const ids = slideIds(), B = open({ ...s.keep(), ids }), T = open({ ...s.keep(), ids }), mine = ours(s), W = { ...(await S.stage.ask('words')), size: S.list.size, reveal: S.list.reveal, cur: S.cur, pieces: {} }, more = []
   for (const o of list) if (o.kind === 'arrange') { const n = +(o.a.slide || S.cur + 1) - 1; if (ids[n]) W.pieces[n] = await S.stage.ask('pieces', { i: n }) }
   /* an answer that arranges a slide and also writes it anew, only to give it a heading: the heading goes with the arranging */
   const lent = new Set(); for (const o of list) if (o.kind === 'arrange') { const k = +(o.a.slide || o.a.slides) || S.cur + 1, x = mine && ids[k - 1] && !plainly(s, ids[k - 1]) && list.find((q) => q.kind === 'section' && !q.a.after && +(q.a.n || q.a.slide) === k); if (x) { o.a.heading ||= tidy(new DOMParser().parseFromString(x.inner, 'text/html').querySelector('h1, h2')?.textContent || ''); lent.add(x) } }
   const all = list.filter((o) => o.kind === 'section' && !lent.has(o)), secs = all.filter((o) => { const n = +(o.a.n || o.a.after || o.a.slide), id = ids[n - 1]; if (!mine) more.push('Slides in simple tags only fit a deck that Slidewren laid out.'); else if (!(n >= (o.a.after ? 0 : 1) && n <= ids.length)) more.push('A new version of a slide does not say which slide it is for.'); else if (!o.a.after && !plainly(s, id)) more.push(`Slide ${n} has pieces placed by hand, so it was not laid out anew. Ask about that slide alone.`); else return true; return false })
   const R = carry(T, ids, list, { W, FONTS, pics: await pics(s), forma: !!own(s) }); let at = R.ids
   if (secs.length) {
-    const L = await lay(await cut(secs.map((o) => kept(o.whole, s, ids[+(o.a.n || o.a.after || 1) - 1])).join('\n'), s, more), s), last = new Map(); more.push(...L.no); if (L.parts.length !== secs.length) throw Error('Slidewren could not read all the slides in this answer. Ask for fewer at once.')
-    secs.forEach((o, k) => { const fresh = o.a.after !== undefined, n = +(o.a.n || o.a.after || o.a.slide) || 1, id = ids[n - 1]; if (!T.node(id)) return; const [h] = dress({ ...L, parts: [L.parts[k]] }, T, id, fresh ? 'new' : 'slide').parts, html = T.take(h)
-      if (fresh) { const r = insert(T, at, at.indexOf(last.get(id) || id), html); at = r.ids; last.set(id, r.id); R.did.push(`A new slide after slide ${n}`) } else { const [a, z] = T.range(T.node(id)); T.edit([{ start: a, end: z, text: html, ids: [[0, id]] }]); R.resized.add(id); R.did.push(`Slide ${n} laid out anew`) } }); if (L.css) addCss(T, L.css); supply(T, L.kit)
+    const L = await lay(await cut(secs.map((o) => kept(o.whole, s, ids[+(o.a.n || o.a.after || 1) - 1])).join('\n'), s, more), s), last = new Map(); more.push(...L.no); const runs = L.runs || secs.map(() => 1); if (runs.length !== secs.length || L.parts.length !== runs.reduce((a, b) => a + b, 0)) throw Error('Slidewren could not read all the slides in this answer. Ask for fewer at once.')
+    let from = 0; secs.forEach((o, k) => { const mineOf = L.parts.slice(from, (from += runs[k])), fresh = o.a.after !== undefined, n = +(o.a.n || o.a.after || o.a.slide) || 1, id = ids[n - 1]; if (!T.node(id)) return; const [h, ...rest] = dress({ ...L, parts: mineOf }, T, id, fresh ? 'new' : 'slide').parts, html = T.take(h)
+      if (fresh) { const r = insert(T, at, at.indexOf(last.get(id) || id), html); at = r.ids; last.set(id, r.id); R.did.push(`A new slide after slide ${n}`) } else { const [a, z] = T.range(T.node(id)); T.edit([{ start: a, end: z, text: html, ids: [[0, id]] }]); R.resized.add(id); R.did.push(`Slide ${n} laid out anew`) } for (const more of rest) { const r = insert(T, at, at.indexOf(last.get(id) || id), T.take(more)); at = r.ids; last.set(id, r.id) } if (rest.length) R.did.push(`Its diagram takes ${rest.length + 1} slides, so that it can be read`) }); if (L.css) addCss(T, L.css); supply(T, L.kit)
   }
   if (/\bdata-(turns?|step)=/.test(T.text) && own(s)) supply(T, null); if (mine) { const E = await eased(T, R.resized); if (E.length) R.did.push(`On slide${E.length > 1 ? 's' : ''} ${E.join(', ')} the words take the largest size that fits`) }
   if (!R.did.length) throw Error([...R.no, ...more].join(' ') || 'Nothing in this answer could be done.')
@@ -174,11 +189,11 @@ export async function take(reply, { anyway = false } = {}) {
     if (!/<\/?[a-z][\w-]*[\s/>]|<{5,9}/i.test(reply)) { told = reply.trim().slice(0, 4000); paste.value = ''; return draw() }
     const jobs = ORDERS.test(reply) && free() ? await perform(reply, s) : null
     /* simple tags: Slidewren lays the slide out itself. Else HTML, where ready-made drawings may stand by name */
-    const kit = !jobs && drafted(reply) && free() && madeHere(s), to0 = kit && asked(), ans = jobs ? {} : kit ? await lay(await cut(kept(reply, s, to0.how === 'slide' && to0.ids[to0.at]), s, no), s) : talk.read(await drawn(await cut(reply, s, no)), [s.text, ...(S.deck.sent || []).map((x) => x.text)].join('\n'), anyway); if (ans.whole) ans.whole = talk.heavy(ans.whole, talk.light(open(S.deck.first)).code.concat())
-    if (!jobs && drafted(reply) && !kit) throw Error('This answer is a slide in simple tags, which only fits a deck that Slidewren drafted. Ask the chat for the slide as HTML.')
+    const kit = !jobs && drafted(reply) && free() && ours(s), to0 = kit && asked(), ans = jobs ? {} : kit ? await lay(await cut(kept(reply, s, to0.how === 'slide' && to0.ids[to0.at]), s, no), s) : talk.read(await drawn(await cut(reply, s, no)), [s.text, ...(S.deck.sent || []).map((x) => x.text)].join('\n'), anyway); if (ans.whole) ans.whole = talk.heavy(ans.whole, talk.light(open(S.deck.first)).code.concat())
+    if (!jobs && drafted(reply) && !kit) throw Error('This answer is a slide in simple tags, which only fits a deck that Slidewren drafted. Ask the AI for the slide as HTML.')
     const fits = new Map(), key = (a) => a.how + a.ids[a.at], where = (a) => (a.how === 'new' ? a.at + 1 : a.at)
-    const make = (to) => { if (jobs) return jobs; const a = kit && !to ? asked() : aim(ans, reply, to); if (ans.whole) a.B.take(''); const { T, missed } = talk.theirs(kit ? dress(ans, a.B, a.ids[a.at], a.how) : { ...ans }, a.B, a.ids, a.at, a.how, a.spans); if (!ans.whole) supply(T, ans.kit); if (a.one !== false && fits.get(key(a))) resize(T, where(a), fits.get(key(a))); return { ...a, T, missed, one: a.how === 'slide' || a.how === 'new' } }
-    if (!jobs && !kit && ans.parts) { const f = make(); if (f.one && madeHere(f.T)) { const z = await fitted(f.T, where(f)); if (z) fits.set(key(f), z) } }
+    const make = (to) => { const a = made(to); if (a?.T) S.dye?.(a.T); return a }, made = (to) => { if (jobs) return jobs; const a = kit && !to ? asked() : aim(ans, reply, to); if (ans.whole) a.B.take(''); const { T, missed } = talk.theirs(kit ? dress(ans, a.B, a.ids[a.at], a.how) : { ...ans }, a.B, a.ids, a.at, a.how, a.spans); if (!ans.whole) supply(T, ans.kit); if (a.one !== false && fits.get(key(a))) resize(T, where(a), fits.get(key(a))); return { ...a, T, missed, one: a.how === 'slide' || a.how === 'new' } }
+    if (!jobs && ans.parts) { const f = make(); if (f.one && madeHere(f.T)) { const z = await fitted(f.T, where(f)); if (z) fits.set(key(f), z) } }
     if (kit) no.push(...ans.no); if (no.length) say(no.join(' '), null, 9000)
     /* the AI looked and found nothing to do */
     if (!jobs) { const f = make(); if (f.T.text === src().text && !f.missed.length) { told = 'The AI went through it and changed nothing.'; paste.value = ''; return draw() } }
@@ -195,11 +210,11 @@ paste.addEventListener('paste', (e) => { const t = e.clipboardData?.getData('tex
 function draw() {
   if (!S.deck || !S.list) return; const seg = (v, name) => el('button', { type: 'button', 'aria-pressed': String(how === v), onclick: () => { how = v; draw() } }, name), p = S.picked.length === 1 && S.picked[0].id && !S.picked[0].isSlide ? S.picked[0] : null, had = document.activeElement
   if (!free() && how === 'new') how = 'deck'
-  const row = busy ? [el('p.note.wait', { role: 'status' }, waiting()), busy.read ? null : el('button.wide', { type: 'button', onclick: () => busy.stop.abort() }, 'Stop')] : [
+  const row = busy ? [el('div.wait', flying(), el('p.note', { role: 'status' }, waiting())), busy.read ? null : el('button.wide', { type: 'button', onclick: () => busy.stop.abort() }, 'Stop')] : [
     p && how === 'slide' && free() ? el('div.chip', el('span', about ? `About ${p.name.toLowerCase()}${p.text ? ` “${p.text.slice(0, 26)}${p.text.length > 26 ? '…' : ''}”` : ''}` : 'About the whole slide'), el('button.quiet', { type: 'button', onclick: () => { about = !about; draw() } }, about ? 'Whole slide' : 'Only this')) : null,
     key ? el('button.wide.main', { type: 'button', id: 'send', onclick: send }, icon(I.Send, 14), `Send to ${key.name}`) : null, el('button.wide' + (key ? '' : '.main'), { type: 'button', id: 'copy', onclick: copy }, icon(I.Copy, 14), copied ? 'Copy it again' : 'Copy for my chat'),
     el('p.note', copied ? 'Copied. Paste it into your chat, then copy its whole answer and paste it here:' : 'Or paste an answer you already have. Slidewren shows what it changes first.'), paste ]
-  box.replaceChildren(...[el('header', el('h3', key ? 'Ask the AI' : 'Ask the chat'), el('span.end', plug(), el('button.ib', { type: 'button', 'aria-label': 'Close', title: 'Close', onclick: () => pane(false) }, icon(I.X, 15)))), el('div.scope', { role: 'group', 'aria-label': 'What to ask about' }, seg('slide', 'This slide'), free() ? seg('new', 'New slide') : null, seg('deck', 'Whole deck')), field, free() ? shelf() : null, free() && S.deck.doc?.body ? el('label.along', { title: 'Passages that fit your request, so that the AI can look up facts. Only the words, not the file' }, el('input', { type: 'checkbox', id: 'along', checked: along, disabled: !!busy, onchange: (e) => (along = e.target.checked) }), el('span', `Send passages from ${S.deck.doc.name}`)) : null, ...row.filter(Boolean), told ? el('div.told', { role: 'status' }, el('p', told), el('button.quiet', { type: 'button', onclick: () => { told = ''; draw() } }, 'Close')) : null,
+  box.replaceChildren(...[el('header', el('button.cross', { type: 'button', 'aria-label': 'Close', title: 'Close', onclick: () => pane(false) }, icon(I.X)), el('h3', 'Ask AI'), el('span.end', plug())), el('div.scope', { role: 'group', 'aria-label': 'What to ask about' }, seg('slide', 'This slide'), free() ? seg('new', 'New slide') : null, seg('deck', 'Whole deck')), field, free() ? shelf() : null, key?.sees && free() && how !== 'deck' && onSlide().length ? el('label.along', { title: 'So that the AI can read what stands in them' }, el('input', { type: 'checkbox', id: 'look', checked: look, disabled: !!busy, onchange: (e) => (look = e.target.checked) }), el('span', 'Send the pictures of this slide')) : null, free() && S.deck.doc?.body ? el('label.along', { title: 'Passages that fit your request, so that the AI can look up facts. Only the words, not the file' }, el('input', { type: 'checkbox', id: 'along', checked: along, disabled: !!busy, onchange: (e) => (along = e.target.checked) }), el('span', `Send passages from ${S.deck.doc.name}`)) : null, ...row.filter(Boolean), told ? el('div.told', { role: 'status' }, el('p', told), el('button.quiet', { type: 'button', onclick: () => { told = ''; draw() } }, 'Close')) : null,
     trouble ? el('div.trouble', { role: 'alert' }, el('p', trouble.text), trouble.act ? el('button.quiet', { type: 'button', onclick: trouble.act[1] }, trouble.act[0]) : null) : null].filter(Boolean))
   field.placeholder = how === 'new' ? 'What should the new slide say?' : how === 'deck' ? 'What should change in the whole deck?' : 'What should change?'; if (had === field || had === paste) had.focus()
 }

@@ -3,7 +3,7 @@
 import { app, BrowserWindow, Menu, dialog, net, protocol, session, shell, screen } from 'electron'
 import { randomUUID } from 'node:crypto'
 import { accessSync, readFileSync, writeFileSync } from 'node:fs'
-import { readFile, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -27,6 +27,19 @@ async function pdf(req) {
   const { name } = await req.json(), data = await win.webContents.printToPDF({ preferCSSPageSize: true, printBackground: true, margins: { top: 0, bottom: 0, left: 0, right: 0 } })
   const to = await dialog.showSaveDialog(win, { defaultPath: path.join(app.getPath('documents'), String(name || 'Deck').replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ').trim().slice(0, 120) + '.pdf'), filters: [{ name: 'PDF', extensions: ['pdf'] }] })
   if (to.canceled || !to.filePath) return Response.json({ saved: '' }); await writeFile(to.filePath, data); return Response.json({ saved: path.basename(to.filePath) })
+}
+/* slides as pictures: a person chooses the place in the system's own window, and only pictures go there. The page never learns the way to it */
+const tame = (t, or) => String(t || '').replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ').trim().replace(/^\.+|[. ]+$/g, '').slice(0, 120) || or
+let into = null
+async function pictures(req) {
+  const { name, many, ext } = await req.json(), end = ext === 'png' ? 'png' : 'jpg', called = tame(name, 'Deck'); into = null
+  if (!many) { const to = await dialog.showSaveDialog(win, { defaultPath: path.join(app.getPath('pictures'), `${called}.${end}`), filters: [{ name: end === 'png' ? 'PNG' : 'JPEG', extensions: [end] }] }); if (to.canceled || !to.filePath) return Response.json({ to: '' }); into = { file: to.filePath }; return Response.json({ to: path.basename(to.filePath) }) }
+  const to = await dialog.showOpenDialog(win, { title: 'Where should the folder with the pictures go?', buttonLabel: 'Export here', defaultPath: app.getPath('pictures'), properties: ['openDirectory', 'createDirectory'] }); if (to.canceled || !to.filePaths?.[0]) return Response.json({ to: '' })
+  for (let k = 1; ; k++) { const dir = path.join(to.filePaths[0], called + (k > 1 ? ` ${k}` : '')); try { await mkdir(dir); into = { dir }; return Response.json({ to: path.basename(dir) }) } catch (e) { if (e.code !== 'EEXIST') throw e } }
+}
+async function picture(req) {
+  const b = Buffer.from(await req.arrayBuffer()), png = b[0] === 0x89 && b[1] === 0x50, jpg = b[0] === 0xff && b[1] === 0xd8; if (!into) throw Error('No place was chosen.'); if (!png && !jpg) throw Error('That is not a picture.')
+  const name = tame(decodeURIComponent(req.headers.get('x-forma-name') || '').replace(/\.\w+$/, ''), 'Slide') + (png ? '.png' : '.jpg'); if (into.file) { await writeFile(into.file, b); into = null } else await writeFile(path.join(into.dir, name), b); return Response.json({})
 }
 /* a newer version: looked for and fetched only when the page asks, and opened only once the window has closed the usual way, with its question about unsaved work */
 let news = null, there = '', after = ''
@@ -54,6 +67,8 @@ async function answer(req) {
   if (u.pathname === '/ai') return lines(req, (signal, say) => host.ai(body, signal, say, code))
   if (u.pathname === '/update') return lines(req, (signal, say) => update(req, signal, say))
   if (u.pathname === '/pdf') return pdf(req).catch((e) => Response.json({ error: e.message }))
+  if (u.pathname === '/pictures') return pictures(req).catch((e) => Response.json({ error: e.message }))
+  if (u.pathname === '/picture') return picture(req).catch((e) => Response.json({ error: e.message }))
   return text(404, 'Nothing here.')
 }
 
@@ -90,7 +105,7 @@ app.on('web-contents-created', (_, W) => {
   W.on('will-navigate', (e) => { if (e.url !== HOME && !e.url.startsWith(HOME + '#')) { e.preventDefault(); outside(e.url) } }); W.on('will-attach-webview', (e) => e.preventDefault())
   W.setWindowOpenHandler(({ url }) => { if (W === win?.webContents && (!url || url === 'about:blank')) { /* on another screen than the slides, if there is one */ const here = screen.getDisplayMatching(win.getBounds()).id, a = screen.getAllDisplays().find((d) => d.id !== here)?.workArea; return { action: 'allow', overrideBrowserWindowOptions: { autoHideMenuBar: true, title: 'Speaker notes', ...(a && { x: a.x + 40, y: a.y + 40, width: Math.min(1100, a.width - 80), height: Math.min(760, a.height - 80) }) } } }; outside(url); return { action: 'deny' } })
 })
-const MAY = new Set(['fileSystem', 'fullscreen', 'clipboard-read', 'clipboard-sanitized-write', 'pointerLock'])
+const MAY = new Set(['fileSystem', 'fullscreen', 'clipboard-read', 'clipboard-sanitized-write', 'pointerLock', 'local-fonts'])
 /* Slidewren may use files you choose and the clipboard. A deck shown inside it may only fill the screen: it has no address of its own.
    About files Electron never says that the main page asks, so there the address alone decides */
 const own = (url) => String(url || '').startsWith('slidewren://app'), may = (what, main, url) => what === 'fullscreen' || (MAY.has(what) && own(url) && (main || what === 'fileSystem'))

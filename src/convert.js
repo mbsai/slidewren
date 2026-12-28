@@ -1,11 +1,12 @@
 // Slides from elsewhere become a deck of Slidewren's own: PowerPoint files, and HTML decks whose own code draws the slides.
 import { $, el, icon, plural } from './dom.js'
 import * as I from './icons.js'
-import { S, on, fire, say, hush, src, page, openDeck, question, single, stopTyping } from './app.js'
+import { S, on, fire, say, sorry, hush, src, page, openDeck, question, single, stopTyping } from './app.js'
 import { Source, walk, attr, textOf, tidy } from './source.mjs'
 import { Deck } from './deck.js'
 import { Frame } from './frame.js'
 import { recast } from './recast.mjs'
+import { heightOf } from './size.mjs'
 import { readPptx } from './pptx.js'
 import { readPdf } from './pdf.js'
 import { own } from './blank.mjs'
@@ -19,7 +20,7 @@ const LOOK = `(async () => { try {
   const out = [...deck.querySelectorAll(':scope > .slide')].map((s) => [...s.children].map((e, i) => { const f = want[s.dataset.n]?.[i]; if (!f) return 0; const z = parseFloat(getComputedStyle(e).fontSize), over = () => (f.box ? e.scrollHeight - e.clientHeight : e.offsetHeight - f.h); let k = 1; if (f.fit && !f.wide && over() > Math.max(3, z * 0.55)) { for (k = 0.97; k > 0.7; k -= 0.03) { e.style.fontSize = z * k + 'px'; if (over() <= 1) break } if (k <= 0.7) { k = 0.85; e.style.fontSize = z * k + 'px' } } let w = e.offsetWidth; if (f.wide) { const r = document.createRange(); r.selectNodeContents(e); w = e.scrollWidth; e.style.width = 'max-content'; w = e.offsetWidth } return [e.offsetHeight, w, k] }))
   parent.postMessage({ fitted: out }, '*') } catch (e) { parent.postMessage({ fitted: [], why: e.message }, '*') } })()`
 const lay = (html, want) => new Promise((done) => {
-  const f = document.createElement('iframe'); f.sandbox = 'allow-scripts'; f.tabIndex = -1; f.setAttribute('aria-hidden', 'true'); f.style.cssText = 'position:fixed;left:-3000px;top:0;width:1440px;height:810px;border:0;visibility:hidden'
+  const f = document.createElement('iframe'); f.sandbox = 'allow-scripts'; f.tabIndex = -1; f.setAttribute('aria-hidden', 'true'); f.style.cssText = `position:fixed;left:-3000px;top:0;width:1440px;height:${heightOf(html)}px;border:0;visibility:hidden`
   const end = (L) => { clearTimeout(late); removeEventListener('message', hear); f.remove(); done(L) }, hear = (e) => { if (e.source === f.contentWindow && e.data?.fitted) end(e.data.fitted) }, late = setTimeout(end, 20000, []); addEventListener('message', hear)
   let n = 0; const at = html.search(/<script>/); f.srcdoc = html.slice(0, at).replace(/<section class="slide/g, (m) => `<section data-n="${n++}" class="slide`).replace(/ src="data:(image|video)[^"]*"/g, '').replace(/ poster="data:[^"]*"/g, '') + '<meta http-equiv="Content-Security-Policy" content="default-src \'unsafe-inline\' data:"><scr' + 'ipt>const want = ' + JSON.stringify(want) + ';' + LOOK + '</scr' + 'ipt></body></html>'; document.body.append(f)
 })
@@ -29,7 +30,7 @@ async function fitted(slides, make) {
     if (it.wide && it.flow) { const a = /text-align: (center|right)/.exec(it.css)?.[1]; it.x -= a === 'center' ? (w - it.w) / 2 : a ? w - it.w : 0; it.w = w + 1 } if (it.flow && it.anchor) it.y += (it.h - h) * it.anchor; it.h0 = h })); return make()
 }
 /* fonts Slidewren has are put in the file, so the deck looks the same on any computer */
-const carried = (names, have = '') => FONTS.filter((f) => names.has(f.name) && !new RegExp(`family: *["']?${f.name}["']?;`, 'i').test(have)).flatMap((f) => f.files.map((x) => `\n@font-face { font-family: '${f.name}'; font-weight: ${x.weight}; src: url(${x.data}) format('woff2') }`)).join('')
+const carried = (names, have = '') => FONTS.filter((f) => names.has(f.name) && !new RegExp(`family: *["']?${f.name}["']?;`, 'i').test(have)).flatMap((f) => f.files.map((x) => `\n@font-face { font-family: '${f.name}'; font-weight: ${x.weight}; src: url(${x.data}) format('woff2')${x.range ? `; unicode-range: ${x.range}` : ''} }`)).join('')
 const clean = (n) => n.replace(/\.(html?|pptx|ppsx|potx|pptm|pdf)$/i, ''), fileName = (t) => (t || 'Deck').replace(/[\\/:*?"<>|]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80) + '.html'
 let busy = false
 const wait = (t) => say(t, null, 0)
@@ -44,17 +45,17 @@ const LOST = { picture: ['picture is in a format browsers cannot show', 'picture
 export async function openPptx(file) {
   if (busy) return; busy = true; try {
     wait(`Reading ${file.name}…`); const R = await readPptx(await file.arrayBuffer(), { FONTS, progress: (i, n) => (i % 4 ? 0 : wait(`Reading ${file.name}: slide ${i} of ${n}…`)) }); if (!R.slides.length) throw Error('There are no slides in it.')
-    wait('Placing the words…'); const make = () => recast({ title: R.title && !/^(powerpoint )?presentation$/i.test(R.title) ? R.title : clean(file.name), lang: R.lang, slides: R.slides, head: R.head, body: R.body, faces: '\n' + R.faces + carried(R.names) }, { FONTS, measure }), { html } = await fitted(R.slides, make)
+    wait('Placing the words…'); const make = () => recast({ title: R.title && !/^(powerpoint )?presentation$/i.test(R.title) ? R.title : clean(file.name), lang: R.lang, slides: R.slides, head: R.head, body: R.body, high: R.high, faces: '\n' + R.faces + carried(R.names) }, { FONTS, measure }), { html } = await fitted(R.slides, make)
     const no = Object.entries(R.lost).map(([k, n]) => `${n} ${LOST[k]?.[n === 1 ? 0 : 1] || k}`); if (R.lost.gone) no.splice(0, no.length, ...no.filter((x) => !/gone$/.test(x)), `${plural(R.lost.gone, 'picture')} ${R.lost.gone === 1 ? 'is' : 'are'} missing from the file itself`); if (R.hidden) no.push(`${plural(R.hidden, 'hidden slide')} ${R.hidden === 1 ? 'was' : 'were'} left out`)
     return await put(clean(file.name), html, `${plural(R.slides.length, 'slide')} from ${file.name}, ready to change. The PowerPoint file stays as it was.${no.length ? ` ${list(no)}.` : ''}`)
-  } catch (e) { say(`${file.name} could not be converted. ${e.message}`, null, 0); return false } finally { busy = false }
+  } catch (e) { sorry(`${file.name} could not be converted. ${e.message}`); return false } finally { busy = false }
 }
 export async function openPdf(file) {
   if (busy) return; busy = true; try {
     wait(`Reading ${file.name}…`); const R = await readPdf(await file.arrayBuffer(), { FONTS, progress: (i, n) => wait(`Reading ${file.name}: page ${i} of ${n}…`) }); if (!R.slides.length) throw Error('There are no pages in it.')
-    wait('Placing the words…'); const make = () => recast({ title: R.title || clean(file.name), slides: R.slides, head: R.head, body: R.body, faces: '\n' + carried(R.names) }, { FONTS, measure }), { html } = await fitted(R.slides, make)
+    wait('Placing the words…'); const make = () => recast({ title: R.title || clean(file.name), slides: R.slides, head: R.head, body: R.body, high: R.high, faces: '\n' + carried(R.names) }, { FONTS, measure }), { html } = await fitted(R.slides, make)
     return await put(clean(file.name), html, `${plural(R.slides.length, 'page')} from ${file.name}. The words can be changed. Everything else on a page is one picture behind them.${R.scanned ? ` ${plural(R.scanned, 'page')} ${R.scanned === 1 ? 'has' : 'have'} no words in the file, only a picture.` : ''}${R.cut ? ` The last ${plural(R.cut, 'page')} were left out.` : ''} If you have the PowerPoint file, that one gives more.`)
-  } catch (e) { say(`${file.name} could not be converted. ${e.message}`, null, 0); return false } finally { busy = false }
+  } catch (e) { sorry(`${file.name} could not be converted. ${e.message}`); return false } finally { busy = false }
 }
 /* files that are not a deck of HTML. Gives true when it was one of those */
 export async function other(file) {
@@ -76,7 +77,7 @@ export async function convert() {
     let { html } = await fitted(slides, () => recast({ title: (ti && tidy(textOf(ti))) || clean(s.name), lang: (root && attr(root, 'lang')) || 'en', slides, head: top(heads) || body, body, faces: (faces ? '\n' + faces : '') + carried(new Set(FONTS.filter((x) => used.includes(x.name)).map((x) => x.name)), faces) }, { FONTS, measure }))
     if (F.links.length) html = html.replace('<style data-look>', () => F.links.map((h) => `<link rel="stylesheet" href="${h.replace(/&/g, '&amp;').replace(/"/g, '&quot;')}">\n`).join('') + '<style data-look>')
     f.close(); const still = [...live].map((k) => NAMES[k]).filter(Boolean); busy = false; return await put($('#name').value + ' (Slidewren)', html, `${plural(slides.length, 'slide')} converted. The original stays as it was.${still.length ? ` The deck’s own code was left behind, so ${list([...new Set(still)])} no longer respond.` : ''}`, back) && at < slides.length
-  } catch (e) { say(`This deck could not be converted. ${e.message}`, null, 0); return false } finally { f.close(); busy = false }
+  } catch (e) { sorry(`This deck could not be converted. ${e.message}`); return false } finally { f.close(); busy = false }
 }
 export const foreign = () => Boolean(S.deck && S.list && !own(src()))
 /* the card at the top of the panel, for a deck whose slides its own code draws */
@@ -85,5 +86,6 @@ export function convertSection() {
   if (S.list.how === 'file') return el('section.convert', el('h3', 'Make it a Slidewren deck'), el('p.note', 'Gives it layouts, looks and chart tools, with every piece free to move. Anything its code does stops working.'), go('wide'))
   return el('section.convert.offer', el('h2', 'This deck’s code draws its slides'), el('p', 'So you can change its words here, but not colours, layouts or places. Convert it and everything can be changed by hand. Interactive parts become still pictures. The original stays as it is.'), go('main wide'))
 }
+on('convert', () => convert())
 on('shown', () => { if (busy || !foreign() || S.list.how === 'file' || S.deck.offered) return; S.deck.offered = true; fire('redraw'); say('This deck’s own code draws its slides. Convert it to change colours, layouts and transitions by hand.', ['Convert', convert], 12000) })
 void [icon, I, hush, question]

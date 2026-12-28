@@ -1,6 +1,6 @@
 // Pictures: put in, replaced, found beside the deck, and brought in from the internet.
 import { $, el, plural } from './dom.js'
-import { S, on, fire, say, edit, src, show, remote, thumbs, undo, clean } from './app.js'
+import { S, on, fire, say, sorry, edit, src, show, remote, thumbs, undo, clean } from './app.js'
 import { walk, attr, tidy } from './source.mjs'
 import { safely } from './panel.js'
 
@@ -17,16 +17,30 @@ export async function shrink(file) {
 export const ask = (accept, { many = false, folder = false } = {}) => new Promise((yes) => { const i = el('input', { type: 'file', accept, hidden: true }); i.multiple = many; if (folder) i.webkitdirectory = true; i.id = 'pick-file'; $('#pick-file')?.remove(); i.addEventListener('change', () => { yes([...i.files]); i.remove() }); i.addEventListener('cancel', () => { yes([]); i.remove() }); document.body.append(i); i.click() })
 
 on('picture', async (id) => { const [f] = await ask('image/*'); if (f) replace(id, f) })
-export async function replace(id, file) { try { const data = await shrink(file); if (await safely('Replace picture', (s) => { const u = s.add(data, 'picture'); s.setAttr(s.node(id), 'src', u); for (const a of ['srcset', 'sizes']) if (attr(s.node(id), a) !== undefined) s.setAttr(s.node(id), a, null) }, { keep: [id] })) say('Picture replaced. Its description may need changing too.', ['Undo', () => undo()]) } catch (e) { say(e.message) } }
+export async function replace(id, file) { try { const data = await shrink(file); if (await safely('Replace picture', (s) => { const u = s.add(data, 'picture'); s.setAttr(s.node(id), 'src', u); for (const a of ['srcset', 'sizes']) if (attr(s.node(id), a) !== undefined) s.setAttr(s.node(id), a, null) }, { keep: [id] })) say('Picture replaced. Its description may need changing too.', ['Undo', () => undo()]) } catch (e) { sorry(e.message) } }
 
 /* files the deck expects to find next to it */
 export function besides() { const out = new Set(), s = src(), add = (u) => { if (u && !/^([a-z][\w+.-]*:|\/\/|#|data)/i.test(u.trim()) && /\.\w{2,5}([?#]|$)/.test(u)) out.add(clean(u.trim())) }
   for (const e of walk(s.tree)) { if (/^(img|video|audio|source|script|iframe|embed)$/.test(e.tagName)) { add(attr(e, 'src')); add(attr(e, 'poster')) } else if (e.tagName === 'link' && /stylesheet/.test(attr(e, 'rel') || '')) add(attr(e, 'href')) }
   for (const e of walk(s.tree)) for (const t of [e.tagName === 'style' && s.inner(e) ? s.text.slice(...s.inner(e)) : '', attr(e, 'style') || '']) for (const m of t.matchAll(/url\(\s*["']?([^"')]+)["']?\s*\)/gi)) add(m[1]); return [...out].filter((u) => !S.deck.files.has(u)) }
+const steps = (p) => { const out = []; for (const x of p.split('/')) x === '..' && out.length && out.at(-1) !== '..' ? out.pop() : x !== '.' && x && out.push(x); return out.join('/') }
+/* the file a deck, or a style sheet, means: by its real path when the deck itself lies in that folder, else the one whose path ends the same way */
+function found(files, u, from) { u = clean(u); if (from !== undefined) { const p = steps(from + '/' + u), f = files.find((x) => x.path === p); if (f) return f } const end = '/' + steps(u).replace(/^(\.\.\/)+/, ''); return files.find((x) => ('/' + x.path).endsWith(end)) || files.find((x) => x.path.split('/').pop() === u.split('/').pop()) }
+const up = (p) => p.split('/').slice(0, -1).join('/'), local = (u) => u && !/^([a-z][\w+.-]*:|\/\/|#)/i.test(u.trim())
+/* a style sheet brings the letters and pictures it names, and the sheets it takes in */
+async function sheet(files, f, deep = 0) {
+  let t = await f.file.text(); const L = new Set([...t.matchAll(/url\(\s*["']?([^"')]+?)["']?\s*\)|@import\s+["']([^"']+)["']/g)].map((m) => m[1] || m[2]).filter(local)), got = new Map()
+  for (const u of L) { const g = found(files, u, up(f.path)); if (g && g !== f && g.file.size < 4e7) got.set(u, /\.css$/i.test(g.path) && deep < 4 ? await sheet(files, g, deep + 1) : await dataUrl(g.file)) }
+  t = t.replace(/@import\s+["']([^"']+)["']/g, (all, u) => (got.has(u) ? `@import url("${got.get(u)}")` : all)).replace(/url\(\s*["']?([^"')]+?)["']?\s*\)/g, (all, u) => (got.has(u) ? `url("${got.get(u)}")` : all)); return dataUrl(new Blob([t], { type: 'text/css' }))
+}
 /* files: [{path, file}] */
 export async function beside(files) {
-  const need = besides(); let n = 0; for (const u of need) { const f = files.find((x) => x.path === u) || files.find((x) => x.path.endsWith('/' + u)) || files.find((x) => x.path.split('/').pop() === u.split('/').pop()); if (f) { S.deck.files.set(u, await dataUrl(f.file)); n++ } }
-  if (n) { await show(); thumbs.all(); fire('stale') } const left = need.length - n; say(n ? `${plural(n, 'file')} found.${left ? ` ${left} still missing.` : ''}` : 'None of the missing files are in there.'); return n
+  const deck = S.deck, need = besides(), name = deck.source.name, self = files.filter((x) => x.path.split('/').pop() === name), from = self.length === 1 ? up(self[0].path) : undefined; let n = 0, late = 0
+  const bring = async (u) => { const f = found(files, u, from); if (!f) return false; deck.files.set(clean(u), /\.css$/i.test(f.path) ? await sheet(files, f) : await dataUrl(f.file)); return true }
+  for (const u of need) if (await bring(u)) n++
+  /* what the deck's own code asks for only while it runs comes to light by running it. One script may ask for the next */
+  if (n || !need.length) for (let i = 0; i < 6; i++) { await show(); if (S.deck !== deck) return n; await new Promise((r) => setTimeout(r, 700)); const L = [...new Set((await S.stage.ask('faults').catch(() => [])).filter((x) => x.type === 'load' && local(x.raw)).map((x) => clean(x.raw)))].filter((u) => !deck.files.has(u)); let more = 0; for (const u of L) if (await bring(u)) more++; late += more; if (!more) break }
+  if (n + late) { thumbs.all(); fire('stale') } const left = need.length - n; say(n + late ? `${plural(n + late, 'file')} found.${left ? ` ${left} still missing.` : ''}` : 'None of the missing files are in there.'); return n + late
 }
 export const findBeside = async () => { const L = await ask('', { folder: true, many: true }); if (L.length) beside(L.map((file) => ({ path: file.webkitRelativePath || file.name, file }))) }
 on('open', () => { const n = besides(); if (n.length) setTimeout(() => say(`This deck uses ${plural(n.length, 'file')} that ${n.length === 1 ? 'sits' : 'sit'} beside it, such as ${n[0]}. Show Slidewren the folder so it can display them.`, ['Choose folder', findBeside], 0), 300) })

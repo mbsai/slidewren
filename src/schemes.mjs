@@ -5,10 +5,9 @@ import { Source, walk, attr, classes } from './source.mjs'
 import { LOOKS, lookCss } from './blank.mjs'
 import * as st from './style.mjs'
 
-/* ---------- lightness, strength and hue, as the eye sees them ---------- */
-const lin = (v) => ((v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4), gam = (v) => 255 * (v <= 0.0031308 ? 12.92 * v : 1.055 * v ** (1 / 2.4) - 0.055)
-export function lch(hex) { const [r, g, b] = channels(hex).map(lin), l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b), m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b), s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b), A = 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s, B = 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s; return [0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s, Math.hypot(A, B), Math.atan2(B, A)] }
-export function hexOf([L, C, H]) { for (let c = C; ; c -= 0.004) { const A = Math.max(0, c) * Math.cos(H), B = Math.max(0, c) * Math.sin(H), l = (L + 0.3963377774 * A + 0.2158037573 * B) ** 3, m = (L - 0.1055613458 * A - 0.0638541728 * B) ** 3, s = (L - 0.0894841775 * A - 1.291485548 * B) ** 3, R = [4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s, -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s, -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s]; if (c <= 0 || R.every((v) => v > -0.0005 && v < 1.0005)) return '#' + R.map((v) => Math.round(Math.max(0, Math.min(255, gam(Math.max(0, v))))).toString(16).padStart(2, '0')).join('') } }
+import { lch, hexOf } from './lch.mjs'
+import { brandOf, brandScheme, chartsKeepTo, nearest, allowed } from './brand.mjs'
+export { lch, hexOf }
 /* the same colour, lighter or darker until it can be read on another */
 const until = (hex, on, need) => { if (contrast(hex, on) >= need) return hex; const [L, C, H] = lch(hex), up = lch(on)[0] < 0.6; for (let i = 1; i < 60; i++) { const l = L + (up ? 1 : -1) * i * 0.015; if (l < 0 || l > 1) break; const x = hexOf([l, C, H]); if (contrast(x, on) >= need) return x } return up ? '#ffffff' : '#111111' }
 
@@ -24,8 +23,8 @@ export const SCHEMES = {
   navy: { ...own('clean'), name: 'Navy and sky' }, wine: { ...own('journal'), name: 'Wine' }, forest: { ...own('bold'), name: 'Forest and gold' }, teal: { ...own('slate'), name: 'Teal and amber' }, sunny: { ...own('lesson'), name: 'Blue and yellow' }, mint: { ...own('studio'), name: 'Green and mint' }, signal: { ...own('poster'), name: 'Red and yellow' }, amber: { ...own('dark'), name: 'Night and amber' },
   coral: make('Plum and coral', '#5b2352', '#ff7a5c'), ocean: make('Ocean', '#0a4d68', '#05bfdb'), clay: make('Clay and sand', '#7a3b1e', '#e9b872'), violet: make('Violet and lime', '#45309c', '#c6f04f'), berry: make('Berry and pink', '#8a1550', '#ffb3cf'), grey: make('Black and grey', '#26282b', '#c9ced4'), aurora: make('Night and mint', '#1f4e5f', '#5ee6b4', true), neon: make('Night and pink', '#3a2a66', '#ff6fb5', true),
 }
-export const seed = (hex) => { const [L, C, H] = lch(hex); return make('Your colour', hex, hexOf([Math.max(0.78, Math.min(0.88, L + 0.25)), Math.max(0.11, C), H + (C < 0.03 ? 0 : 2.6)])) }
-export const schemeOf = (key) => SCHEMES[key] || (/^#[0-9a-f]{6}$/i.test(key || '') ? seed(key) : null)
+export const seed = (hex) => { const [L, C, H] = lch(hex); return make('Your colour', hex, hexOf([Math.max(0.78, Math.min(0.88, L + 0.25)), Math.max(0.1, Math.min(0.13, C)), H + (C < 0.03 ? 0 : 2.6)])) }
+export const schemeOf = (key) => SCHEMES[key] || (/^brand:/.test(key || '') && brandOf(key) && brandScheme(brandOf(key))) || (/^#[0-9a-f]{6}$/i.test(key || '') ? seed(key) : null)
 
 /* ---------- putting it on ---------- */
 /* a deck that came from another file brings colours of its own */
@@ -36,20 +35,20 @@ export const nowOf = (s) => attr(htmlOf(s) || {}, 'data-forma-colours') || ''
 const styleOf = (s) => [...walk(s.tree)].find((e) => e.tagName === 'style' && attr(e, 'data-look') !== undefined)
 export function recolour(s, key) {
   const h = htmlOf(s); if (!h) return 0; const look = attr(h, 'data-forma-deck'), mine = LOOKS[look] && styleOf(s), P = mine && brought(s), N = key ? schemeOf(key) : P || (mine ? own(look) : {}); if (!N) return 0
-  const [base0, noted = ''] = (attr(h, 'data-forma-first') || '').split(';'), base = LOOKS[base0] ? base0 : look, first = new Map(noted.split(' ').filter(Boolean).map((x) => x.split('=').map((v) => '#' + v))), t = s.text, skip = []
+  const B0 = N.brand, [base0, noted = '', row = ''] = (attr(h, 'data-forma-first') || '').split(';'), base = LOOKS[base0] ? base0 : look, first = new Map(noted.split(' ').filter(Boolean).map((x) => x.split('=').map((v) => '#' + v))), t = s.text, skip = []
   const zone = (from, ...to) => { const a = t.indexOf(from); if (a >= 0) skip.push([a, Math.min(...to.map((x) => t.indexOf(x, a)).filter((x) => x > 0))]) }
   if (mine) { skip.push(s.inner(mine)); zone('/* Slides that were drafted', '/* pieces made for one slide */', '</style>'); zone('/* Quizzes, sliders and models', ': its own piece */', '</script>'); for (const e of walk(s.tree)) if (attr(e, 'data-draw') !== undefined && attr(e, 'data-draw') !== 'iso' || /^mv-(wave|drop|flake|twinkle|rise|bubble)\b/.test(attr(e, 'class') || '')) skip.push(s.range(e)) /* a house, a whale and water keep their own colours */; else if (attr(e, 'data-fm-chart') !== undefined && /"size":/.test(attr(e, 'data-fm-chart'))) skip.push(s.range(e)) }
-  const spots = st.everyColour(s).filter((p) => !skip.some(([a, b]) => p.start >= a && p.start < b)); for (const p of spots) p.first = first.get(p.hex) || p.hex
+  const spots = st.everyColour(s).filter((p) => !skip.some(([a, b]) => p.start >= a && p.start < b)); const each = row.split(' ').filter(Boolean); if (each.length === spots.length) spots.forEach((p, i) => (p.first = '#' + each[i])); else for (const p of spots) p.first = first.get(p.hex) || p.hex
   /* what stands on a strong background follows that background */
   const O = mine && (P || own(base)), B = mine ? [...walk(s.tree)].flatMap((e) => { const c = attr(e, 'class') || '', g = /(?:^|\s)g-(plain|deep|bright|tint)(?:\s|$)/.exec(c)?.[1] || (/(?:^|\s)slide\s+title(?:\s|$)/.test(c) && /\.slide\.title/.test(LOOKS[base].css || '') ? 'deep' : ''); return g ? [[g, ...s.range(e)]] : [] }) : [], groundOf = (p) => B.filter(([, a, b]) => p.start >= a && p.start < b).at(-1)?.[0] || 'plain', maps = {}
   const mapFor = (g) => (maps[g] ??= (() => { const m = {}, pairs = (a, b) => ['accent', 'ink', 'soft', 'line', 'paper', 'wash'].forEach((k) => a[k] && b[k] && (m[a[k].toLowerCase()] ??= b[k])); if (g === 'plain') { O.c.forEach((c, i) => (m[c.toLowerCase()] ??= N.c[i])); pairs(O, N); for (const k of ['deep', 'bright', 'tint']) pairs(O.g[k], N.g[k]) } else { pairs(O.g[g], N.g[g]); O.c.forEach((c, i) => (m[c.toLowerCase()] ??= N.c[i])) } return m })())
-  const F = mine ? O.c : families(spots), used = new Map(), done = new Map(), E = []
-  const give = (p) => { const g = mine ? groundOf(p) : '', k = g + p.first; if (done.has(k)) return done.get(k); let to = (!N.c || !key && base === look ? p.first : (mine && mapFor(g)[p.first]) || turned(p.first, F, N)).toLowerCase(); for (let i = 1; used.has(to) && used.get(to) !== p.first && i < 40; i++) { const c = channels(to), j = i % 3; c[j] += c[j] > 127 ? -1 : 1; to = '#' + c.map((v) => Math.round(v).toString(16).padStart(2, '0')).join('') } used.set(to, p.first); done.set(k, to); return to }
+  const F = mine ? O.c : families(spots), used = new Map(), done = new Map(), E = []; let merged = false; chartsKeepTo(B0)
+  const give = (p) => { const g = mine ? groundOf(p) : '', k = g + p.first; if (done.has(k)) return done.get(k); let to = (!N.c || !key && base === look ? p.first : (mine && mapFor(g)[p.first]) || (B0?.strict ? nearest(p.first, allowed(B0)) : turned(p.first, F, N))).toLowerCase(); for (let i = 1; !B0 && used.has(to) && used.get(to) !== p.first && i < 40; i++) { const c = channels(to), j = i % 3; c[j] += c[j] > 127 ? -1 : 1; to = '#' + c.map((v) => Math.round(v).toString(16).padStart(2, '0')).join('') } if (used.has(to) && used.get(to) !== p.first) merged = true; else used.set(to, p.first); done.set(k, to); return to }
   for (const p of spots) { const to = give(p); if (to !== p.hex) E.push({ start: p.start, end: p.end, text: /\(/.test(p.was) ? swap(p.was, to) : to }) }
   s.edit(E)
   if (mine) { const m = styleOf(s), [x, y] = s.inner(m), faces = [...s.text.slice(x, y).matchAll(/@font-face\s*\{[^}]*\}\n?/g)].map((q) => q[0]).join(''); s.edit([{ start: x, end: y, text: lookCss(look, faces, P ? { ...N, ...(P.head ? { head: P.head, body: P.body } : { head: undefined, body: undefined }) } : key ? N : undefined) }]) }
   const note = [...used].filter(([a, b]) => a !== b).map(([a, b]) => a.slice(1) + '=' + b.slice(1)).join(' ')
-  s.setAttr(htmlOf(s), 'data-forma-colours', key || null); s.setAttr(htmlOf(s), 'data-forma-first', key ? `${base || ''};${note}` : null); return E.length
+  s.setAttr(htmlOf(s), 'data-forma-colours', key || null); s.setAttr(htmlOf(s), 'data-forma-first', key ? `${base || ''};${note}${merged ? ';' + spots.map((p) => p.first.slice(1)).join(' ') : ''}` : null); return E.length
 }
 const swap = (was, to) => { const a = /(?:,|\/)\s*([\d.]+%?)\s*\)$/.exec(was), four = was.startsWith('rgba') || was.startsWith('hsla') || /\//.test(was); return a && four ? `rgba(${channels(to).join(', ')}, ${a[1]})` : to }
 /* two colours of about the same hue, or both grey */

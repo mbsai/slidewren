@@ -1,13 +1,14 @@
 // Before and after. Everything an answer would change, each piece with a tick, and nothing done until you say so.
 import { $, $$, el, icon, later, plural } from './dom.js'
 import * as I from './icons.js'
-import { S, on, say, src, edit, show, thumbs, fire, localise, undo, single } from './app.js'
+import { S, on, say, sorry, src, edit, show, thumbs, fire, localise, undo, single } from './app.js'
 import { Frame, SIZE } from './frame.js'
 import { still, tour } from './thumbs.js'
 import { bring } from './bring.mjs'
 import { words } from './talk.mjs'
 import { tidy } from './source.mjs'
 import { calmly, troubles } from './check.js'
+import { flying } from './logo.js'
 
 let heard = null; on('pictured', (k) => heard?.(k))
 const NAMES = { color: 'colour', 'background-color': 'fill', background: 'background', '--k': 'size of words', '--h': 'size of heading', 'font-size': 'text size', 'font-weight': 'thickness of the text', 'font-family': 'font', left: 'place', top: 'place', right: 'place', bottom: 'place', translate: 'place', transform: 'place', width: 'width', height: 'height', class: 'style', style: 'style', src: 'picture', alt: 'description for screen readers', fill: 'colour', d: 'shape', href: 'link', id: 'name in the code' }
@@ -68,7 +69,7 @@ export function compare(make, { words: asked, mend } = {}) {
   }
   function status() {
     const open = r.list.filter((c) => c.ask && c.taken === null).length, taken = r.list.some((c) => c.taken), bad = state === 'bad', n = rows.filter((x) => !touched(x)).length
-    foot.className = bad || (state === 'ok' && notes.length && !open) ? 'warn' : ''; foot.textContent = open ? `Answer ${open === 1 ? 'the question' : `the ${open} questions`} first.` : bad ? faults[0] : state === 'busy' ? 'Trying it on every slide…' : !taken ? 'Nothing is ticked.' : notes.length ? notes.slice(0, 2).join(' ') + (notes.length > 2 ? ` And ${notes.length - 2} more.` : '') : mine.length ? (n ? `${n === rows.length ? 'All' : n} of ${plural(rows.length, 'slide')} ${n === 1 ? 'stays' : 'stay'} exactly as ${n === 1 ? 'it is' : 'they are'}.` : 'Every slide changes.') : `${looks.size} of ${many} slides change.`
+    foot.className = bad || (state === 'ok' && notes.length && !open) ? 'warn' : ''; foot.textContent = open ? `Answer ${open === 1 ? 'the question' : `the ${open} questions`} first.` : bad ? faults[0] : state === 'busy' ? 'Trying it on every slide…' : !taken ? 'Nothing is ticked.' : notes.length ? notes.slice(0, 2).join(' ') + (notes.length > 2 ? ` And ${notes.length - 2} more.` : '') : mine.length ? (n ? `${n === rows.length ? 'All' : n} of ${plural(rows.length, 'slide')} ${n === 1 ? 'stays' : 'stay'} exactly as ${n === 1 ? 'it is' : 'they are'}.` : 'Every slide changes.') : `${looks.size} of ${many} slides change.`; if (state === 'busy' && !open && !bad) foot.prepend(flying())
     fix.hidden = !mend || state === 'busy' || !(faults.length || notes.length); use.disabled = !!open || !taken || state === 'busy'; use.textContent = bad ? 'Use it anyway' : 'Use it'; use.classList.toggle('main', !bad)
   }
   /* the changed deck runs once through all its slides before you may use it */
@@ -94,10 +95,10 @@ export function compare(make, { words: asked, mend } = {}) {
   }
   /* a thin line round the pieces whose words are not on the other side */
   function mark() { const D = shots.map((s) => { try { return s.querySelector('iframe.on')?.contentDocument } catch { return null } }); if (!D[0] || !D[1]) return; const T = D.map((doc) => [...doc.querySelectorAll('body *')].filter((e) => !/^(script|style)$/.test(e.localName) && [...e.childNodes].some((n) => n.nodeType === 3 && n.data.trim())).map((e) => [e, tidy(e.textContent)])), has = T.map((L) => new Set(L.map((x) => x[1]))); T.forEach((L, i) => L.forEach(([e, t]) => { if (!has[1 - i].has(t)) { e.style.outline = `4px solid ${i ? '#1f57d6' : '#b8322a'}`; e.style.outlineOffset = '6px' } else if (e.style.outline.includes('4px solid')) e.style.outline = '' })) }
-  function size() { const p = $('.pair', d), r = p.getBoundingClientRect(); if (!r.width) return; const side = Math.min((r.width - 20) / 2, ((r.height - 26) * 16) / 9), tall = Math.min(r.width, (((r.height - 64) / 2) * 16) / 9), up = tall > side * 1.02, w = Math.max(200, Math.floor(up ? tall : side)); p.classList.toggle('up', up); shots.forEach((s) => { s.style.width = w + 'px'; s.style.height = (w * 9) / 16 + 'px'; s.style.setProperty('--k', w / SIZE[0]) }) }
+  function size() { const p = $('.pair', d), r = p.getBoundingClientRect(); if (!r.width) return; const side = Math.min((r.width - 20) / 2, (r.height - 26) * (SIZE[0] / SIZE[1])), tall = Math.min(r.width, ((r.height - 64) / 2) * (SIZE[0] / SIZE[1])), up = tall > side * 1.02, w = Math.max(200, Math.floor(up ? tall : side)); p.classList.toggle('up', up); shots.forEach((s) => { s.style.width = w + 'px'; s.style.height = (w * SIZE[1]) / SIZE[0] + 'px'; s.style.setProperty('--k', w / SIZE[0]) }) }
   const go = (i) => { if (i < 0) return; moved = true; at = Math.max(0, Math.min(rows.length - 1, i)); look() }, step = (n) => go(at + n)
   function head() { aimed.replaceChildren(); if (!job.one || !mine.length) { if (asked) aimed.append(`You asked: ${short(asked, 90)}`); return } const sel = el('select', { 'aria-label': 'Where the answer goes' }, S.list.slides.flatMap((s, i) => [el('option', { value: 'slide:' + i }, `Slide ${i + 1}  ${short(s.title || '', 34)}`), el('option', { value: 'new:' + i }, `A new slide after ${i + 1}`)])); const here = mine.indexOf(job.ids[job.at]); sel.value = `${job.how}:${here < 0 ? job.at : here}`; sel.onchange = () => { const [how, i] = sel.value.split(':'); start({ how, at: +i }) }; aimed.append('This is for ', sel) }
-  function start(to) { if (to) { try { job = make(to) } catch (e) { return say(e.message) } } choice = new Map(); work(); at = Math.max(0, rows.findIndex((x) => (job.one ? x.a === mine.indexOf(job.ids[job.at]) + (job.how === 'new' ? 0 : 0) && job.how === 'slide' : false) || changes(x).length)); if (job.how === 'new') { const k = rows.findIndex((x) => x.a < 0); if (k >= 0) at = k } head(); draw(); look(); trial() }
+  function start(to) { if (to) { try { job = make(to) } catch (e) { return sorry(e.message) } } choice = new Map(); work(); at = Math.max(0, rows.findIndex((x) => (job.one ? x.a === mine.indexOf(job.ids[job.at]) + (job.how === 'new' ? 0 : 0) && job.how === 'slide' : false) || changes(x).length)); if (job.how === 'new') { const k = rows.findIndex((x) => x.a < 0); if (k >= 0) at = k } head(); draw(); look(); trial() }
   async function accept() {
     if (state === 'bad' && !use.sure) { use.sure = true; foot.textContent = faults[0] + ' You can still undo it afterwards. Press again to use it.'; return } const x = rows[at], to = x && x.b >= 0 ? x.b : S.cur, k = r.source.keep(), T = job.T, missed = job.missed, hue = job.colours, n = r.list.filter((c) => c.taken).length; close(); const key = 'answer:' + Date.now(); edit('Answer from the chat', (s) => s.back(k), { key }); await show(to); thumbs.all(); fire('changed'); fire('merged'); if (hue) fire('recharts'); say(`${plural(n, 'change')} from the chat.`, ['Undo', () => undo()], 9000); solved({ used: true, T, missed, key })
   }

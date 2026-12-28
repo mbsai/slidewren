@@ -1,5 +1,6 @@
 // A deck running in its own sealed frame, and the line to the helper inside it.
 import HELPER from 'inside'
+/* wide and high. The height follows the open deck, see app.js */
 export const SIZE = [1440, 810]
 const token = () => [...crypto.getRandomValues(new Uint8Array(9))].map((b) => b.toString(36)).join('')
 

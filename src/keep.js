@@ -1,8 +1,9 @@
 // Keeps every open deck in this browser as you work, so closing the window loses nothing.
-import { S, on, fire, say, save, state } from './app.js'
+import { S, on, fire, say, save, state, thumbs } from './app.js'
 import { Deck } from './deck.js'
 import { Source } from './source.mjs'
 import { later } from './dom.js'
+import { picture } from './see.js'
 
 let db; const ask = (r) => new Promise((yes, no) => { r.onsuccess = () => yes(r.result); r.onerror = () => no(r.error) })
 const open = () => (db ??= new Promise((yes, no) => { const r = indexedDB.open('forma-9', 1); r.onupgradeneeded = () => { r.result.createObjectStore('decks', { keyPath: 'id' }); r.result.createObjectStore('assets') }; r.onsuccess = () => yes(r.result); r.onerror = () => no(r.error) }))
@@ -21,6 +22,10 @@ export async function keep() {
 S.keep = keep; on('kept', (yes) => { S.kept = yes; state(); if (!yes && S.deck?.dirty && !S.deck.warned) { S.deck.warned = true; say('This browser does not let Slidewren keep a copy of your work. Save the file now and then, and before you close this window.', ['Save', () => save()], 0) } })
 const soon = later(keep, 700); on('changed', soon); on('saved', soon); on('open', soon); on('stale', soon)
 addEventListener('visibilitychange', () => { if (document.hidden) { soon.stop(); keep() } })
+/* a small picture of the first slide, for the first page */
+const shoot = later(async () => { const d = S.deck; if (!d || S.gone === d.id) return; try { const u = await picture(0, 640); if (u && S.deck === d) await ask((await store('assets', 'readwrite')).put(u, d.id + ':shot')) } catch {} }, 900)
+on('pictured', (k) => { if (S.deck && k === thumbs.key(0)) shoot() })
+export async function shot(id) { try { return (await ask((await store('assets')).get(id + ':shot'))) || '' } catch { return '' } }
 export async function recent() { try { return (await ask((await store('decks')).getAll())).sort((a, b) => b.at - a.at) } catch { return [] } }
 export async function again(rec) {
   const assets = new Map((await ask((await store('assets')).get(rec.id))) || []), s = new Source(rec.text, { assets, enc: rec.enc, name: rec.name }); if (rec.where) { s.back({ text: rec.text, where: rec.where, next: rec.next }); s.mark = rec.mark || s.mark } const more = async (k) => ask((await store('assets')).get(rec.id + ':' + k)), first = (await more('first')) || { text: rec.base ?? rec.saved, where: [], next: 1 }, d = new Deck(s, { first, id: rec.id }); d.saved = rec.saved; d.sel = rec.sel || ''; d.sent = (await more('sent')) || []; const paper = await more('doc'); if (paper) { d.doc = paper; sizes.set(d.id + ':doc', paper) } sizes.set(d.id + ':first', d.first); sizes.set(d.id + ':sent', d.sent); d.stamp = rec.stamp || 0; for (const [k, v] of (await ask((await store('assets')).get(rec.id + ':files'))) || []) d.files.set(k, v); sizes.set(d.id, assets.size)
@@ -32,4 +37,4 @@ S.known = async (handle, file) => {
 }
 /* the changes that are in no file go, the deck and its file stay in the list */
 export async function asSaved(d) { const r = await ask((await store('decks')).get(d.id)); if (r) await ask((await store('decks', 'readwrite')).put({ ...r, text: d.saved, saved: d.saved, where: null, past: [], sel: '' })) }
-export async function forget(id) { await ask((await store('decks', 'readwrite')).delete(id)); for (const k of ['', ':files', ':first', ':sent', ':doc']) { await ask((await store('assets', 'readwrite')).delete(id + k)); sizes.delete(id + k) } }
+export async function forget(id) { await ask((await store('decks', 'readwrite')).delete(id)); for (const k of ['', ':files', ':first', ':sent', ':doc', ':shot']) { await ask((await store('assets', 'readwrite')).delete(id + k)); sizes.delete(id + k) } }

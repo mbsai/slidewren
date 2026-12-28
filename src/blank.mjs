@@ -1,6 +1,15 @@
 // A new deck: how it looks, what its slides can be made of, and ready outlines for the talks people give most.
+import { SHEETS } from './poster.mjs'
+import { placed, flowHtml } from './flow.mjs'
 import { light } from './css.mjs'
+import { shaped } from './size.mjs'
+import { tongue, rightToLeft, RTL } from './tongue.mjs'
 import { MORE } from './looks.mjs'
+import { arranger, dressed, layoutArgs, kindOfLayout, beatOf, rhythm, FRAMETAG } from './frames.mjs'
+import { QUIET } from './quiet.mjs'
+import { FRESH } from './fresh.mjs'
+import { SIMPLE } from './simple.mjs'
+import { TEMPLATES } from './templates.mjs'
 import { walk, attr, kids, isEl, classes, escapeText, escapeAttr } from './source.mjs'
 
 /* ---------- looks ---------- */
@@ -24,6 +33,9 @@ export const LOOKS = {
   poster: { name: 'Poster', about: 'Tall headings, yellow, red and navy. Seen from the back row.', paper: '#ffffff', ink: '#0d2140', soft: '#4c5a70', line: '#ccd3de', wash: '#f0f4f9', g: { deep: { paper: '#0d2140', ink: '#ffffff', soft: '#bcc9de', line: '#3a5078', accent: '#ffd020' }, bright: { paper: '#ffd020', ink: '#0d2140', soft: '#443f20', line: '#c7a21a', accent: '#a81e16' }, tint: { paper: '#d9eaf9', ink: '#0d2140', soft: '#45546b', line: '#aac6df', accent: '#c8281f' } }, c: ['#c8281f', '#1668b8', '#b98700', '#0d7d72', '#6b3aa0'], head: FJALLA, body: SANS, fonts: ['Fjalla One', 'IBM Plex Sans'],
     css: 'h1, h2 { font-weight: 400; letter-spacing: 0 }\nh1 { font-size: 88px; line-height: 1.08 }\nh2 { font-size: 52px }\n.slide.title { --paper: #ffd020; --ink: #0d2140; --soft: #443f20; --line: #c7a21a; --accent: #a81e16 }' },
   ...MORE,
+  ...FRESH,
+  ...SIMPLE,
+  ...QUIET,
 }
 /* the look's own rules, in the colours of a scheme */
 const redress = (css, c) => css.replace(/(\.slide\.title(?:, \.slide\.section)? \{) --paper:[^}]*\}/g, (_, a) => `${a} ${Object.entries(c.g.deep).map(([k, v]) => `--${k}: ${v}`).join('; ')} }`).replace(/background: #ffe07a/g, `background: ${c.g.bright.paper}; color: ${c.g.bright.ink}`)
@@ -139,22 +151,56 @@ export const LAYOUTS = {
   say: { name: 'One sentence', pic: [['h', 5, 9, 36, 3.6], ['h', 5, 14.5, 24, 3.6]], html: (d) => `<p class="one">${d.h || '[Your one sentence that people should remember]'}</p>` },
   section: { name: 'New part', pic: [['a', 5, 9, 5, 1], ['h', 5, 12, 26, 4], ['t', 5, 18, 18, 1.5]], html: (d) => `<h1>${d.h || '[Your part title]'}</h1><p>${d.sub || '[Your line about what comes now]'}</p>` },
   bleed: { name: 'Picture to the edges', pic: [['p', 0, 0, 48, 27], ['w', 0, 20, 24, 7], ['t', 5, 22.5, 14, 1.6]], html: (d) => `${hole('Add a picture')}<p class="over">${d.h || '[Your line about the picture]'}</p>` },
+  quiz: { name: 'Quiz', toy: 'quiz', pic: [['h', 5, 4, 24, 3], ['d', 5, 10, 18, 3.4], ['d', 5, 14.5, 18, 3.4], ['d', 5, 19, 18, 3.4], ['d', 26, 10, 17, 3.4], ['d', 26, 14.5, 17, 3.4], ['d', 26, 19, 17, 3.4]], html: (d) => `<h2>${d.h || '[Your heading, such as What do you think?]'}</h2>${hole('Add a quiz')}` },
+  slider: { name: 'Slider', toy: 'slider', pic: [['h', 5, 4, 24, 3], ['p', 5, 9.5, 17, 9], ['t', 25, 11, 16, 1.8], ['t', 25, 14.5, 13, 1.4], ['w', 5, 22, 38, 0.8], ['a', 17, 21, 2.8, 2.8]], html: (d) => `<h2>${d.h || '[Your heading, such as What changes with time]'}</h2>${hole('Add a slider')}` },
+  whatif: { name: 'What-if sliders', toy: 'what', pic: [['h', 5, 4, 24, 3], ['w', 5, 11, 15, 0.8], ['a', 13, 10, 2.6, 2.6], ['w', 5, 16, 15, 0.8], ['a', 8, 15, 2.6, 2.6], ['t', 5, 20, 8, 3], ['p', 24, 10, 19, 13]], html: (d) => `<h2>${d.h || '[Your heading, such as What happens if we wait]'}</h2>${hole('Add what-if sliders')}` },
+  notes: { name: 'Numbered notes', toy: 'pins', pic: [['h', 5, 4, 24, 3], ['p', 5, 10, 22, 13], ['a', 9, 13, 3, 3], ['a', 19, 17, 3, 3], ['t', 31, 11, 12, 1.4], ['t', 31, 15, 11, 1.4], ['t', 31, 19, 12, 1.4]], html: (d) => `<h2>${d.h || '[Your heading, such as What to look for]'}</h2>${hole('Add numbered notes')}` },
+  plate: { name: 'Grid to click', toy: 'plate', pic: [['h', 5, 4, 24, 3], ...[0, 1, 2, 3].flatMap((r) => [0, 1, 2, 3, 4, 5].map((c) => [c < 3 ? 'a' : 'd', 5 + c * 3.8, 10 + r * 3.4, 2.8, 2.8])), ['t', 32, 12, 11, 1.4], ['t', 32, 16, 10, 1.4]], html: (d) => `<h2>${d.h || '[Your heading, such as Who sits where]'}</h2>${hole('Add a grid')}` },
+  model: { name: '3D model', toy: 'model', pic: [['h', 5, 4, 24, 3], ['p', 5, 9.5, 38, 13.5], ['a', 20, 12.5, 8, 7.5]], html: (d) => `<h2>${d.h || '[Your heading, such as What it is made of]'}</h2>${hole('Add a 3D model')}` },
+  cards: { name: 'Cards', kit: 'cards', pic: [['h', 5, 4, 24, 3], ['d', 5, 10, 11.6, 13], ['d', 18.2, 10, 11.6, 13], ['d', 31.4, 10, 11.6, 13]], html: (d) => `<h2>${d.h || '[Your heading, as a full sentence]'}</h2><div class="b row cards short" style="--cols: 3">${['first', 'second', 'third'].map((n) => `<div><h3>[Your ${n} heading]</h3><p>[Your explanation in a line or two]</p></div>`).join('')}</div>` },
+  number: { name: 'One large number', kit: 'number', bare: 1, pic: [['a', 5, 5, 24, 10], ['t', 5, 18, 30, 1.8], ['t', 5, 21.5, 20, 1.4]], html: (d) => `<div class="b"><p class="huge">${d.big || '[00%]'}</p><h2>${d.h || '[Your line about what this number means]'}</h2><p class="soft">[Your source]</p></div>` },
+  timeline: { name: 'Timeline', kit: 'timeline', pic: [['h', 5, 4, 24, 3], ['w', 5, 13.4, 38, 0.6], ['a', 5, 12.4, 2.6, 2.6], ['a', 15, 12.4, 2.6, 2.6], ['a', 25, 12.4, 2.6, 2.6], ['a', 35, 12.4, 2.6, 2.6], ['t', 5, 17, 7, 1.4], ['t', 15, 17, 7, 1.4], ['t', 25, 17, 7, 1.4], ['t', 35, 17, 7, 1.4]], html: (d) => `<h2>${d.h || '[Your heading, such as How it came about]'}</h2><div class="b dates">${['first', 'second', 'third', 'fourth'].map((n) => `<div><h3>[Your ${n} date]</h3><p>[Your line about it]</p></div>`).join('')}</div>` },
+  compare: { name: 'Side by side', kit: 'compare', pic: [['h', 5, 4, 24, 3], ['d', 5, 10, 18.4, 13], ['a', 24.6, 10, 18.4, 13]], html: (d) => `<h2>${d.h || '[Your heading, such as Before and after]'}</h2><div class="b duo"><div class="g-tint"><h3>[Your first side]</h3><p>[Your line about it]</p></div><div class="g-deep"><h3>[Your second side]</h3><p>[Your line about it]</p></div></div>` },
+  quote: { name: 'Quote', kit: 'quote', bare: 1, pic: [['a', 5, 4.5, 4, 4], ['h', 5, 11, 34, 3], ['h', 5, 15.5, 26, 3], ['t', 5, 21.5, 14, 1.4]], html: (d) => `<div class="b"><p class="one">${d.h || '[Your quote, without marks]'}</p><p class="by">[Your speaker, and where it was said]</p></div>` },
+  agenda: { name: 'Agenda', kit: 'agenda', pic: [['h', 5, 4, 16, 3], ['a', 5, 10.5, 2.4, 2.4], ['t', 9.5, 11, 20, 1.6], ['a', 5, 15, 2.4, 2.4], ['t', 9.5, 15.5, 24, 1.6], ['a', 5, 19.5, 2.4, 2.4], ['t', 9.5, 20, 17, 1.6]], html: (d) => `<h2>${d.h || 'What comes'}</h2><div class="b"><ol class="agenda" style="--cols: 1; --rows: 4">${['first', 'second', 'third', 'fourth'].map((n) => `<li><span>[Your ${n} part]</span></li>`).join('')}</ol></div>` },
+  photos: { name: 'Four pictures', kit: 'photos', pic: [['h', 5, 4, 24, 3], ['p', 5, 9.5, 18.4, 6], ['p', 24.6, 9.5, 18.4, 6], ['p', 5, 17, 18.4, 6], ['p', 24.6, 17, 18.4, 6]], html: (d) => `<h2>${d.h || '[Your heading, as a full sentence]'}</h2><div class="b photos" style="--cols: 2">${[1, 2, 3, 4].map((n) => `<figure>${hole('Add a picture')}<figcaption>[Your caption ${n}]</figcaption></figure>`).join('')}</div>` },
+  flow: { name: 'Flow chart', kit: 'flow', play: 1, pic: [['h', 5, 4, 24, 3], ['d', 5, 14, 9, 5], ['a', 14.6, 16, 3, 1], ['d', 18.4, 14, 9, 5], ['a', 28, 13, 3, 1], ['a', 28, 19, 3, 1], ['d', 32, 10, 11, 5], ['d', 32, 18, 11, 5]], html: (d) => { const id = 'w' + Date.now().toString(36), B = [['a', '[Your start]', 'b'], ['b', '[Your question or step]', 'c d'], ['c', '[Your one way]', ''], ['d', '[Your other way]', '']].map(([k, h, to]) => ({ id: `${id}-b${k.charCodeAt(0) - 96}`, h, P: [], li: [], to: to.split(' ').filter(Boolean).map((x) => `${id}-b${x.charCodeAt(0) - 96}`), part: '' })); return `<h2>${d.h || '[Your heading, such as How a request is handled]'}</h2>${flowHtml(B, placed(B, { dir: 'across' }))}` } },
+  cycle: { name: 'Cycle', kit: 'cycle', pic: [['h', 5, 4, 24, 3], ['d', 5, 10, 17, 5.6], ['d', 26, 10, 17, 5.6], ['d', 26, 18, 17, 5.6], ['d', 5, 18, 17, 5.6], ['a', 23, 12, 2, 1.6], ['a', 33.7, 16, 1.6, 1.6], ['a', 23, 20, 2, 1.6]], html: (d) => `<h2>${d.h || '[Your heading, such as How it goes round]'}</h2><div class="b row walk round short" style="--cols: 4">${['first', 'second', 'third', 'fourth'].map((n) => `<div><i class="tip" aria-hidden="true"></i><h3>[Your ${n} step]</h3><p>[Your line about it]</p></div>`).join('')}</div>` },
+  pyramid: { name: 'Pyramid', kit: 'pyramid', pic: [['h', 5, 4, 24, 3], ['a', 11, 10, 5, 3.6], ['a', 8, 14.6, 11, 3.6], ['a', 5, 19.2, 17, 3.6], ['t', 25, 11, 13, 1.4], ['t', 25, 15.6, 16, 1.4], ['t', 25, 20.2, 14, 1.4]], html: (d) => `<h2>${d.h || '[Your heading, such as What rests on what]'}</h2><div class="b pyramid">${[['top', '0', '33.3'], ['middle', '33.3', '66.7'], ['bottom', '66.7', '100']].map(([n, a, z]) => `<div><div class="level" style="--a: ${(50 * (1 - a / 100)).toFixed(1)}%; --z: ${(50 * (1 - z / 100)).toFixed(1)}%"></div><div><h3>[Your ${n} level]</h3><p>[Your line about it]</p></div></div>`).join('')}</div>` },
+  people: { name: 'People', kit: 'people', pic: [['h', 5, 4, 24, 3], ['a', 6, 11, 6, 6], ['a', 21, 11, 6, 6], ['a', 36, 11, 6, 6], ['t', 5, 19.5, 8, 1.4], ['t', 20, 19.5, 8, 1.4], ['t', 35, 19.5, 8, 1.4]], html: (d) => `<h2>${d.h || '[Your heading, such as Who we are]'}</h2><div class="b people" style="--cols: 3">${['A', 'B', 'C'].map((n, i) => `<div><div class="face"><span>${n}</span></div><div class="who"><h3>[Your ${['first', 'second', 'third'][i]} name]</h3><p>[What they do]</p></div></div>`).join('')}</div>` },
+  plan: { name: 'Plan over time', kit: 'plan', pic: [['h', 5, 4, 24, 3], ['t', 5, 11, 8, 1.4], ['a', 15, 10.5, 12, 2.6], ['t', 5, 15.5, 7, 1.4], ['a', 22, 15, 12, 2.6], ['t', 5, 20, 8, 1.4], ['a', 32, 19.5, 11, 2.6]], html: (d) => `<h2>${d.h || '[Your heading, such as When it is done]'}</h2><div class="b plan" style="--n: 6"><div class="when"><span></span>${[1, 2, 3, 4, 5, 6].map((n) => `<span>Week ${n}</span>`).join('')}</div>${[['first', 0, 2], ['second', 1, 4], ['third', 4, 6]].map(([n, a, z]) => `<div class="task"><h3>[Your ${n} task]</h3><div class="lane"><div class="bar" style="--from: ${a}; --to: ${z}"><p>[A word on it]</p></div></div></div>`).join('')}</div>` },
+  takeaway: { name: 'Chart and takeaway', kit: 'takeaway', pic: [['h', 5, 4, 24, 3], ['p', 5, 10, 23, 13], ['a', 30, 10, 13, 13]], html: (d) => `<h2>${d.h || '[Your finding, as a full sentence]'}</h2><div class="b takeaway"><div class="shown">${hole('Add a chart or a picture')}</div><div class="so g-deep"><p>[Your takeaway: what follows from it]</p><ul class="points"><li>[Your first consequence]</li><li>[Your second consequence]</li></ul></div></div>` },
+  table: { name: 'Table', kit: 'table', pic: [['h', 5, 4, 24, 3], ['a', 5, 10, 38, 2.6], ...[0, 1, 2].flatMap((i) => [['t', 6, 14.6 + i * 3.4, 8, 1.2], ['t', 19, 14.6 + i * 3.4, 8, 1.2], ['t', 32, 14.6 + i * 3.4, 8, 1.2]])], html: (d) => `<h2>${d.h || '[Your heading, as a full sentence]'}</h2><div class="b"><table><thead><tr><th>[What]</th><th>[First column]</th><th>[Second column]</th></tr></thead><tbody>${['first', 'second', 'third', 'fourth'].map((n) => `<tr><td>[Your ${n} row]</td><td>0</td><td>0</td></tr>`).join('')}</tbody></table></div>` },
+  board: { name: 'Dashboard', kit: 'board', pic: [['h', 5, 4, 24, 3], ['a', 5, 9, 8.5, 5], ['a', 14.8, 9, 8.5, 5], ['a', 24.7, 9, 8.5, 5], ['a', 34.5, 9, 8.5, 5], ['p', 5, 15.5, 18.4, 8.5], ['p', 24.6, 15.5, 18.4, 8.5]], html: (d) => `<h2>${d.h || '[Your headline for the period]'}</h2><div class="b board"><div class="tellers" style="--cols: 4">${['first', 'second', 'third', 'fourth'].map((n) => `<div><b class="fig">00</b><h3>[Your ${n} figure]</h3><p>[Against what]</p></div>`).join('')}</div><div class="panes n2"><div class="pane">${hole('Add a chart')}</div><div class="pane">${hole('Add a chart')}</div></div></div>` },
+  summary: { name: 'Summary in columns', kit: 'summary', pic: [['h', 5, 4, 24, 3], ['a', 5, 10, 11.8, 3], ['d', 5, 13, 11.8, 10], ['a', 18.1, 10, 11.8, 3], ['d', 18.1, 13, 11.8, 10], ['a', 31.2, 10, 11.8, 3], ['d', 31.2, 13, 11.8, 10]], html: (d) => `<h2>${d.h || '[Your message, as a full sentence]'}</h2><div class="b summary" style="--cols: 3">${(d.parts || ['Where we are', 'What is in the way', 'What we ask']).map((n) => `<div><div class="cap3"><h3>${n}</h3></div><div class="body3"><ul class="points"><li>[Your first point]</li><li>[Your second point]</li></ul></div></div>`).join('')}</div>` },
+  evidence: { name: 'Quote and evidence', kit: 'evidence', pic: [['h', 5, 4, 24, 3], ['w', 5, 10, 1, 13], ['t', 8, 12, 16, 1.8], ['t', 8, 15.5, 14, 1.8], ['t', 8, 20, 8, 1.2], ['a', 27, 10, 16, 13]], html: (d) => `<h2>${d.h || '[Your heading, as a full sentence]'}</h2><div class="b evidence"><div class="says"><p class="one">[Your quote, word for word]</p><p class="by">[Your source: who said it, and when]</p></div><div class="proof g-deep"><div><b class="fig">00%</b><p>[Your first figure and what it means]</p></div><div><b class="fig">00</b><p>[Your second figure and what it means]</p></div></div></div>` },
+  week: { name: 'Week', kit: 'week', pic: [['h', 5, 4, 24, 3], ...[0, 1, 2, 3, 4].flatMap((i) => [['a', 5 + i * 7.8, 10, 6.8, 1.4], ['d', 5 + i * 7.8, 12.4, 6.8, 4.6], ...(i % 2 ? [] : [['d', 5 + i * 7.8, 18, 6.8, 4.6]])])], html: (d) => `<h2>${d.h || '[Your heading, such as This week]'}</h2><div class="b week" style="--cols: 5">${['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'].map((n, i) => `<div><p class="day">${n}</p><div class="slot"><b>09:00</b><h3>[Your entry]</h3><p>[Where]</p></div>${i % 2 ? '' : '<div class="slot"><b>14:00</b><h3>[Your entry]</h3><p>[Where]</p></div>'}</div>`).join('')}</div>` },
+  programme: { name: 'Programme', kit: 'programme', pic: [['h', 5, 4, 24, 3], ...[0, 1, 2, 3].flatMap((i) => [['a', 5, 10 + i * 3.6, 5, 1.6], ['t', 13, 10 + i * 3.6, 14, 1.6], ['t', 34, 10 + i * 3.6, 9, 1.2]])], html: (d) => `<h2>${d.h || '[Your heading, such as The evening]'}</h2><div class="b programme" style="--rows: 5">${(d.rows || [['18:00', '[Your first item]'], ['18:30', '[Your second item]'], ['19:15', '[Your third item]'], ['20:00', '[Your fourth item]'], ['21:30', '[Your last item]']]).map(([a, b, c]) => `<div><b class="at">${a}</b><div><h3>${b}</h3><p>${c || '[Who, or where]'}</p></div></div>`).join('')}</div>` },
+  matrix: { name: 'Four fields', kit: 'matrix', pic: [['h', 5, 4, 24, 3], ['a', 5, 10, 18.4, 6], ['d', 24.6, 10, 18.4, 6], ['d', 5, 17, 18.4, 6], ['d', 24.6, 17, 18.4, 6]], html: (d) => `<h2>${d.h || '[Your heading, as a full sentence]'}</h2><div class="b matrix">${['first', 'second', 'third', 'fourth'].map((n, i) => `<div class="q${i + 1}"><h3>[Your ${n} field]</h3><p>[Your line about it]</p></div>`).join('')}</div>` },
+  funnel: { name: 'Funnel', kit: 'funnel', pic: [['h', 5, 4, 24, 3], ['a', 5, 10, 18, 3.6], ['a', 8, 14.6, 12, 3.6], ['a', 11, 19.2, 6, 3.6], ['t', 27, 11, 14, 1.4], ['t', 27, 15.6, 12, 1.4], ['t', 27, 20.2, 13, 1.4]], html: (d) => `<h2>${d.h || '[Your heading, such as Where people leave]'}</h2><div class="b funnel">${[['first', 100, 50, '1,000'], ['second', 50, 20, '500'], ['third', 20, 20, '200']].map(([n, w, v, x]) => `<div><div class="level" style="--w: ${w}; --v: ${v}"></div><b class="fig">${x}</b><div><h3>[Your ${n} stage]</h3></div></div>`).join('')}</div>` },
+  circles: { name: 'What they share', kit: 'circles', pic: [['h', 5, 4, 24, 3], ['d', 9, 9.5, 14, 14], ['d', 25, 9.5, 14, 14], ['a', 21, 14, 6, 5]], html: (d) => `<h2>${d.h || '[Your heading, such as Where both meet]'}</h2><div class="b circles n2">${['first', 'second'].map((n) => `<div class="ball"><div><h3>[Your ${n} side]</h3><p>[Only here]</p></div></div>`).join('')}<p class="both">[What both share]</p></div>` },
+  mosaic: { name: 'Tiles', kit: 'tiles', pic: [['h', 5, 4, 24, 3], ['a', 5, 9.5, 16, 14], ['d', 22, 9.5, 12, 6.6], ['d', 35, 9.5, 8, 6.6], ['d', 22, 17, 8, 6.6], ['d', 31, 17, 12, 6.6]], html: (d) => `<h2>${d.h || '[Your heading, such as The year at a glance]'}</h2><div class="b mosaic">${[['1 / 1 / span 6 / span 5', '<b class="fig">[00%]</b><p>[Your most important number]</p>', 'g-deep'], ['1 / 6 / span 3 / span 4', '<h3>[Your second point]</h3><p>[A line about it]</p>'], ['1 / 10 / span 3 / span 3', '<b class="fig">12</b><p>[Your number]</p>'], ['4 / 6 / span 3 / span 3', '<h3>[Your fourth point]</h3>', 'g-bright'], ['4 / 9 / span 3 / span 4', '<h3>[Your fifth point]</h3><p>[A line about it]</p>']].map(([a, x, g]) => `<div${g ? ` class="${g}"` : ''} style="grid-area: ${a}">${x}</div>`).join('')}</div>` },
+  split: { name: 'Half a picture', kit: 'split', bare: 1, pic: [['h', 5, 8, 16, 3], ['t', 5, 14, 15, 1.4], ['t', 5, 17, 12, 1.4], ['p', 24, 0, 24, 27]], html: (d) => `<div class="b"><h2>${d.h || '[Your heading, as a full sentence]'}</h2><p>[Your explanation in a line or two]</p></div><div class="half"><div class="art photo">${hole('Add a picture')}</div></div>` },
+  overview: { name: 'Overview to fly into', kit: 'overview', play: 1, pic: [['h', 5, 4, 24, 3], ['d', 5, 10, 18.4, 6], ['d', 24.6, 10, 18.4, 6], ['d', 5, 17, 18.4, 6], ['a', 24.6, 17, 18.4, 6]], html: (d) => `<h2>${d.h || '[Your heading, such as Where we are going]'}</h2><div class="b overview" style="--cols: 2">${['first', 'second', 'third', 'fourth'].map((n) => `<div class="door" tabindex="0" role="link"><h3>[Your ${n} topic]</h3><p>[A line about it]</p></div>`).join('')}</div>` },
   refs: { name: 'References', pic: [['h', 5, 4, 14, 3], ['t', 5, 10, 36, 1.2], ['t', 5, 13, 33, 1.2], ['t', 5, 16, 36, 1.2], ['t', 5, 19, 30, 1.2]], html: () => `<h2>References</h2><ol class="refs"><li>[Your first reference]</li></ol>` },
   thanks: { name: 'Thanks and contact', pic: [['h', 5, 4, 16, 3], ['t', 5, 11, 12, 1.4], ['t', 5, 14, 10, 1.4], ['t', 25, 11, 14, 1.4], ['t', 25, 14, 9, 1.4]], html: (d) => `<h2>${d.h || 'Thank you'}</h2><div class="cols thanks"><div><h3>People</h3>${list(d.people || ['[Your team]', '[Your partners]'])}</div><div><h3>Support</h3><p>[Your supporters]</p><h3 style="margin-top: 34px">Contact</h3><p>[Your address for questions]</p></div></div>` },
   empty: { name: 'Nothing on it', pic: [], html: () => '' },
+  ...SHEETS,
 }
-const CLASS = { title: 'title', section: 'section', say: 'say', bleed: 'bleed' }, NOFOOT = /^(title|bleed)$/
+/* these are built like the slides of a draft, whose rules have to be in the deck as well */
+export const needsKit = (kind) => !!LAYOUTS[kind].kit
+const CLASS = { ...Object.fromEntries(Object.entries(LAYOUTS).filter(([, l]) => l.kit).map(([k, l]) => [k, `k k-${l.kit}${l.form ? ' f-' + l.form : ''}${l.bare ? ' bare' : ''}`])), title: 'title', section: 'section', say: 'say', bleed: 'bleed' }, NOFOOT = /^(title|bleed)$/
 /* one slide as html. foot: the words at the bottom, or nothing */
-export function slide(kind, d = {}, foot = '') {
-  const inside = LAYOUTS[kind].html(d), block = (h) => h.replace(/(<\/(?:h1|h2|p|figure|ul|ol)>|<div class="hole">[^<]*<\/div>)(?=<(?:h1|h2|p|figure|ul|ol|div)\b)/g, '$1\n  ').replace(/(<div class="cols[^"]*">)/g, '$1\n    ').replace(/<li>/g, '\n    <li>').replace(/<\/li><\/(ul|ol)>/g, '</li>\n  </$1>')
-  return `<section class="slide${CLASS[kind] ? ' ' + CLASS[kind] : ''}">\n${inside ? `  ${block(inside)}\n` : ''}${NOFOOT.test(kind) ? '' : `  <footer class="foot">${foot ? `<span>${foot}</span>` : ''}<span class="page" aria-hidden="true"></span></footer>\n`}${d.note ? `  <aside class="notes" hidden>${escapeText(d.note)}</aside>\n` : ''}</section>`
+export function slide(kind, d = {}, foot = '', set = null, ground = '') {
+  const w = [...(d.w || [])], inside = LAYOUTS[kind].html(d).replace('mast g-deep', d.mast ? `mast ${d.mast}` : 'mast g-deep').replace(/\[[^\]\n<]{1,160}\]/g, (m) => (w.length && m !== d.h && !/^\[Add\b/.test(m) ? w.shift() : m)), block = (h) => h.replace(/(<\/(?:h1|h2|p|figure|ul|ol)>|<div class="hole">[^<]*<\/div>)(?=<(?:h1|h2|p|figure|ul|ol|div)\b)/g, '$1\n  ').replace(/(<div class="cols[^"]*">)/g, '$1\n    ').replace(/<li>/g, '\n    <li>').replace(/<\/li><\/(ul|ol)>/g, '</li>\n  </$1>')
+  return dressed(`<section class="slide${CLASS[kind] ? ' ' + CLASS[kind] : ''}${ground && ground !== 'plain' ? ` g-${ground}` : ''}"${d.parts ? ` data-parts="${d.parts}"` : ''}${d.edge ? ` data-edge="${d.edge}"` : ''}>`, set || {}) + `\n${inside ? `  ${block(inside)}\n` : ''}${NOFOOT.test(kind) || LAYOUTS[kind].sheet ? '' : `  <footer class="foot">${foot ? `<span>${foot}</span>` : ''}<span class="page" aria-hidden="true"></span></footer>\n`}${d.note ? `  <aside class="notes" hidden>${escapeText(d.note)}</aside>\n` : ''}</section>`
 }
 
 /* ---------- outlines ---------- */
-const o = (name, about, ...slides) => ({ name, about, slides })
+const o = (name, about, ...slides) => ({ name, about, slides }), sheet = (name, size, about, ...slides) => ({ name, about, slides, size })
 export const OUTLINES = {
   blank: o('Blank', 'One opening slide. Add the rest as you go.', ['title']),
-  empty: o('Empty', 'One slide with nothing on it.', ['empty']),
+  empty: o('Empty', 'One empty slide, with only its number.', ['empty']),
   talk: o('Short talk', 'Seven slides for any subject.', ['title'], ['say', { h: '[Your question that the talk answers]' }], ['figure'], ['two'], ['wide'], ['text', { h: '[Your ask: what should happen next]' }], ['thanks']),
   lab: o('Progress update', 'What got done since last time, and what is stuck.', ['title', { sub: '[Your progress since last time in one line]' }],
     ['text', { h: 'Since last time', points: ['[Your plan from last time]', '[Your work that got done]', '[Your work that did not, and why]'] }], ['steps', { h: 'How it was done' }], ['figure', { h: '[Your main result, as a full sentence]' }], ['figures', { h: '[Your pictures: what to look at]', hole: 'Add a picture or a chart' }],
@@ -163,26 +209,43 @@ export const OUTLINES = {
     ['wide', { h: '[Your first result, as a full sentence]' }], ['figures', { h: '[Your second result, as a full sentence]' }], ['text', { h: 'Limits', points: ['[Your data and what they cannot tell]', '[Your main source of error]', '[Your other explanations]'] }], ['text', { h: '[Your conclusion, as a full sentence]' }], ['thanks', { h: 'Thank you. Questions?' }], ['refs']),
   lecture: o('Lesson', 'Goals first, a check in the middle, a recap at the end.', ['title', { sub: '[Your subject and date]' }], ['text', { h: 'After this hour you can', points: ['[Your first goal, starting with a verb]', '[Your second goal]', '[Your third goal]'] }], ['say', { h: '[Your opening question to the class]' }], ['figure', { h: '[Your first idea, as a full sentence]' }], ['steps', { h: '[Your worked example]' }], ['say', { h: '[Your check question: hands up for A or B]', note: 'Give them a minute with a neighbour before the answer.' }], ['figure', { h: '[Your second idea, as a full sentence]' }], ['text', { h: 'To take away' }], ['refs']),
   update: o('Team update', 'Results, risks and decisions on five slides.', ['title', { sub: '[Your headline for the period in one line]' }], ['figure', { h: '[Your main number, as a full sentence]', hole: 'Add a chart' }], ['two', { h: 'What went well, what did not', a: ['Went well', ['[Your first point]', '[Your second point]']], b: ['Did not', ['[Your first point]', '[Your second point]']] }], ['steps', { h: 'What happens next' }], ['text', { h: 'Decisions needed today', points: ['[Your first decision, with a date]', '[Your second decision]'] }]),
+  poster: sheet('Conference poster', '841x1189mm', 'One sheet in columns: why, how, what was found and what it means.', ['postercolumns']),
+  finding: sheet('Poster with one finding', '48x36in', 'The finding is readable from far away. The details stand at its sides.', ['posterfinding']),
+  event: sheet('Event poster', '420x594mm', 'A large picture, what, when, where and one thing to do.', ['posterevent']),
+  flyer: sheet('Flyer', '148x210mm', 'An offer, a picture, three reasons and one thing to do.', ['flyer']),
+  middle: sheet('Poster with a picture in the middle', '48x36in', 'One large picture, the words at its sides.', ['postermiddle']),
+  bands: sheet('Poster with bands', '841x1189mm', 'Summary and conclusion right across, columns between them.', ['posterbands']),
+  rows: sheet('Poster in rows', '841x1189mm', 'Each part beside its picture, one under the other.', ['posterrows']),
+  side: sheet('Poster with a side column', '1189x841mm', 'The study in two columns, the short version in a coloured one.', ['posterside']),
+  wall: sheet('Wall of pictures', '1189x841mm', 'One large picture, three small ones and a few words.', ['posterwall']),
+  canvas: sheet('Canvas', '420x297mm', 'Eight named boxes to fill in together.', ['canvas']),
+  notice: sheet('Notice', '210x297mm', 'One huge word, a picture and a number to call.', ['notice']),
+  times: sheet('Timetable', '210x297mm', 'What happens when, on one page.', ['timetable']),
+  front: sheet('Front page', '297x420mm', 'A name, a main story and three short ones, like a newspaper.', ['frontpage']),
+  leaflet: sheet('Folded leaflet', '297x210mm', 'Both sides of an A4 sheet that is folded twice.', ['leafout'], ['leafin']),
 }
 
+/* an outline or a template, by its name */
+export const outlineOf = (k) => OUTLINES[k] || TEMPLATES[k]
+
 /* ---------- the whole file ---------- */
-export const faces = (key, FONTS) => LOOKS[key].fonts.map((n) => FONTS.find((f) => f.name === n)).filter(Boolean).flatMap((f) => f.files.map((x) => `@font-face { font-family: '${f.name}'; font-weight: ${x.weight}; font-display: swap; src: url(${x.data}) format('woff2') }\n`)).join('')
+export const faces = (key, FONTS) => LOOKS[key].fonts.map((n) => FONTS.find((f) => f.name === n)).filter(Boolean).flatMap((f) => f.files.map((x) => `@font-face { font-family: '${f.name}'; font-weight: ${x.weight}; font-display: swap; src: url(${x.data}) format('woff2')${x.range ? `; unicode-range: ${x.range}` : ''} }\n`)).join('')
 /* names with a small number for each place, when there is more than one */
 const people = (names, places) => { const P = places.split(/\s*[;\n]\s*/).filter(Boolean), N = names.split(/\s*[;,\n]\s*/).filter(Boolean); return P.length < 2 ? { who: N.map(escapeText).join(', '), where: P.map(escapeText).join('') } : { who: N.map((n) => { const m = /^(.*?)\s*[\^(]?\s*(\d(?:\s*[+&]\s*\d)*)\)?$/.exec(n); return m ? `${escapeText(m[1])}<sup>${m[2].replace(/\s*[+&]\s*/g, ',')}</sup>` : escapeText(n) }).join(', '), where: P.map((p, i) => `<sup>${i + 1}</sup> ${escapeText(p)}`).join('<br>') } }
-export function newDeck({ look = 'clean', outline = 'blank', title = '', names = '', places = '', event = '', lang = 'en' }, FONTS) {
-  const { who, where } = people(names, places), foot = [names && names.split(/[;,\n]/)[0].replace(/\s*[\^(]?\d.*$/, '').trim(), event].filter(Boolean).map(escapeText).join(' · '), body = OUTLINES[outline].slides.map(([k, d = {}], i) => slide(k, i ? d : { ...d, ...(title ? { h: escapeText(title) } : {}), who: who || (outline === 'blank' || outline === 'empty' ? '' : '[Your name]'), where, event: escapeText(event) }, foot)).join('\n\n')
-  return shell({ look, lang, foot, title: title || 'New deck', body }, FONTS)
+export function newDeck({ look = 'clean', outline = 'blank', title = '', names = '', places = '', event = '', lang = '', high = 810 }, FONTS) {
+  const { who, where } = people(names, places), foot = [names && names.split(/[;,\n]/)[0].replace(/\s*[\^(]?\d.*$/, '').trim(), event].filter(Boolean).map(escapeText).join(' · '), arrange = arranger(look), outlined = outlineOf(outline).slides, G = outlineOf(outline).size || outlined.length < 3 ? [] : rhythm(outlined.map(([k]) => kindOfLayout(k)), beatOf(look)), body = outlined.map(([k, d = {}], i) => slide(k, i ? d : { ...d, ...(title ? { h: escapeText(title) } : {}), who: who || (outline === 'blank' || outline === 'empty' || TEMPLATES[outline] ? '' : '[Your name]'), where, event: escapeText(event) }, foot, arrange(...layoutArgs(k)), i ? G[i] : '')).join('\n\n')
+  return shell({ look, lang: lang || tongue([title, names, places, event].join(' ')), foot, title: title || 'New deck', body, high, head: FRAMETAG }, FONTS)
 }
 /* the page around the slides */
-export function shell({ look, lang = 'en', foot = '', title, body, css = '', after = '', own }, FONTS) {
-  return `<!DOCTYPE html>
-<html lang="${escapeAttr(lang)}" data-forma-deck="${look}"${foot ? ` data-foot="${escapeAttr(foot)}"` : ''}${own ? ` data-forma-own="${escapeAttr(JSON.stringify(own))}"` : ''}>
+export function shell({ look, lang = 'en', foot = '', title, body, css = '', head = '', after = '', own, high = 810 }, FONTS) {
+  return shaped(`<!DOCTYPE html>
+<html lang="${escapeAttr(lang)}"${rightToLeft(lang) ? ' dir="rtl"' : ''} data-forma-deck="${look}"${foot ? ` data-foot="${escapeAttr(foot)}"` : ''}${own ? ` data-forma-own="${escapeAttr(JSON.stringify(own))}"` : ''}>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${escapeText(title)}</title>
 <style data-look>${lookCss(look, own ? '' : faces(look, FONTS), own)}</style>
-<style>${CSS}${css}</style>
+<style>${CSS}${css}${rightToLeft(lang) ? RTL : ''}</style>${head ? '\n' + head : ''}
 </head>
 <body>
 <main class="deck">
@@ -193,7 +256,7 @@ ${body}
 <script>${PLAYER}</script>${after ? '\n' + after : ''}
 </body>
 </html>
-`
+`, high)
 }
 /* was this deck started here? Then new slides can have its layouts */
 export const own = (s) => { const h = [...walk(s.tree)].find((e) => e.tagName === 'html'); return (h && attr(h, 'data-forma-deck')) || '' }

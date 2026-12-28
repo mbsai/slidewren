@@ -1,5 +1,5 @@
 // Copying, moving, adding and removing slides as changes to the text, and keeping what counts them in step.
-import { walk, kids, isEl, attr, classes, textOf, tidy } from './source.mjs'
+import { walk, kids, isEl, attr, classes, textOf, tidy, repoint } from './source.mjs'
 import { rules, selectors } from './css.mjs'
 
 export const SHOWN = /^(active|current|present|visible|show|shown|is-active|in)$/
@@ -67,11 +67,30 @@ export function copyOf(s, ids, i) {
   for (const x of names) { let k = 2; const stem = x.replace(/-\d+$/, ''); while (used.has(`${stem}-${k}`)) k++; used.add(`${stem}-${k}`); map.set(x, `${stem}-${k}`) }
   const series = counted(s, ids).attrs.some((a) => a.name === 'id')
   for (const [a, b] of map) { const q = a.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); html = html.replace(new RegExp(`(\\s(?:id|for|list|aria-labelledby|aria-describedby|aria-controls)\\s*=\\s*)(["']?)${q}\\2(?=[\\s>/])`, 'g'), (_, k, w) => `${k}${w}${b}${w}`).replace(new RegExp(`(href\\s*=\\s*["']|url\\(["']?)#${q}(?=["')])`, 'g'), (_, k) => `${k}#${b}`) }
+  html = repoint(html, map)
   const css = []; for (const e of walk(s.tree)) if (e.tagName === 'style' && s.inner(e)) { const [a, b] = s.inner(e); for (const r of rules(s.text, a, b)) { if (!r.selector) continue; const add = []; for (const one of selectors(r.selector)) for (const [x, y] of map) { const re = new RegExp(`#${x.replace(/[^\w-]/g, '\\$&')}(?![\\w-])`, 'g'); if (re.test(one)) add.push(one.replace(re, '#' + y)) } if (add.length) { const end = r.open - 1, tail = /\s*$/.exec(s.text.slice(r.start, end))[0].length; css.push({ start: end - tail, end: end - tail, text: ', ' + add.join(', ') }) } } }
-  const code = [...walk(s.tree)].filter((e) => e.tagName === 'script' && s.inner(e)).map((e) => s.text.slice(...s.inner(e))).join('\n'), live = names.filter((x) => new RegExp(`["'\`#]${x.replace(/[^\w-]/g, '\\$&')}(?![\\w-])`).test(code) && !(series && x === attr(n, 'id')))
+  /* a piece with its own code: the copy gets the same code, under its own names */
+  let rest = ''; for (const e of walk(s.tree)) { if (e.tagName !== 'script' || !s.inner(e)) continue; const [a, b] = s.inner(e); let t = s.text.slice(a, b); const M = [...t.matchAll(/^FormaOwn\('([^']+)'/gm)], cuts = []
+    M.forEach((m, k) => { if (!map.has(m[1])) return; let end = M[k + 1]?.index ?? t.length; end = m.index + t.slice(m.index, end).replace(/\s*(\/\* slide \d+: its own piece \*\/)?\s*$/, '').length; let own = t.slice(m.index, end); for (const [x, y] of map) own = own.replace(new RegExp(`(["'\`#])${x.replace(/[^\w-]/g, '\\$&')}(?![\\w-])`, 'g'), (_, q) => q + y); css.push({ start: a + end, end: a + end, text: '\n' + own }); cuts.push([m.index, end]) }); for (const [p, q] of cuts.reverse()) t = t.slice(0, p) + t.slice(q); rest += t + '\n' }
+  const code = rest, live = names.filter((x) => new RegExp(`["'\`#]${x.replace(/[^\w-]/g, '\\$&')}(?![\\w-])`).test(code) && !(series && x === attr(n, 'id')))
   return { html, css, live }
 }
 export function duplicate(s, ids, i) { const was = counted(s, ids), c = copyOf(s, ids, i); if (c.css.length) s.edit(c.css); let html = c.html; for (const x of was.lead) html = html.replace(/^(<[^>]*\sclass\s*=\s*["']?)([^"'>]*)/, (_, a, b) => a + b.split(/\s+/).filter((y) => y !== x).join(' ')); return { ...insert(s, ids, i, html), live: c.live } }
+/* the code and the style of pieces that carry their own, by name: for a copy that goes elsewhere, also into another deck */
+export function ownOf(s, html) {
+  const names = [...html.matchAll(/\sclass="own"[^>]*\sid="([^"]+)"|\sid="([^"]+)"[^>]*\sclass="own"/g)].map((m) => m[1] || m[2]), out = []; if (!names.length) return out
+  for (const e of walk(s.tree)) { if (!s.inner(e)) continue; const [a, b] = s.inner(e)
+    if (e.tagName === 'script') { const t = s.text.slice(a, b), M = [...t.matchAll(/^FormaOwn\('([^']+)'/gm)]; M.forEach((m, k) => names.includes(m[1]) && out.push({ id: m[1], code: t.slice(m.index, M[k + 1]?.index ?? t.length).replace(/\s*(\/\* slide \d+: its own piece \*\/)?\s*$/, '') })) }
+    if (e.tagName === 'style') for (const r of rules(s.text, a, b)) for (const id of names) if (r.selector?.includes('#' + id + ')')) out.push({ id, css: (r.media?.length ? r.media.map((m) => m + ' {').join(' ') : '') + s.text.slice(r.start, r.end) + '}'.repeat(r.media?.length || 0) }) }
+  /* the movements those rules use */
+  const said = out.map((x) => x.css || '').join('\n'); for (const e of walk(s.tree)) if (e.tagName === 'style' && s.inner(e)) for (const r of rules(s.text, ...s.inner(e))) if (r.at === 'keyframes' && !/^fm-/.test(r.name) && new RegExp(`animation[^;}]*[\\s:,]${r.name.replace(/[^\w-]/g, '\\$&')}(?![\\w-])`).test(said)) out.push({ id: out[0].id, css: s.text.slice(r.start, r.end) })
+  return out
+}
+export function giveOwn(s, parts, now) {
+  const to = (x, id) => (now(id) === id ? x : x.replace(new RegExp(`(["'\`#])${id.replace(/[^\w-]/g, '\\$&')}(?![\\w-])`, 'g'), (_, q) => q + now(id))), fresh = parts.filter((p) => !s.text.includes(`FormaOwn('${now(p.id)}'`)), code = fresh.filter((p) => p.code).map((p) => to(p.code, p.id)), css = fresh.filter((p) => p.css).map((p) => to(p.css, p.id))
+  if (code.length) { const all = [...walk(s.tree)].filter((e) => e.tagName === 'script' && s.inner(e) && /^FormaOwn\('|window\.FormaOwn\s*=/m.test(s.text.slice(...s.inner(e)))).at(-1); if (all) { const b = s.inner(all)[1]; s.edit([{ start: b, end: b, text: code.join('\n') + '\n' }]) } }
+  if (css.length) { const at = s.text.toLowerCase().lastIndexOf('</head'); if (at > 0) s.edit([{ start: at, end: at, text: `<style data-forma-own>\n${css.join('\n')}\n</style>\n` }]) }
+}
 /* what sits on nearly every slide: the page number, a logo, a line at the foot. A new slide gets it too */
 function fittings(s, S, n) {
   const kind = (e) => e.tagName + '.' + classes(e).join('.'), bare = (e) => s.html(e).replace(/\s+id\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, ''), least = Math.max(2, S.length * 0.6), row = kids(n).filter(isEl), top = row.findIndex((e) => [e, ...walk(e)].some((x) => /^h[1-3]$/.test(x.tagName)))

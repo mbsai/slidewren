@@ -1,7 +1,7 @@
 // Pictures from instruments: microscope, gel, blot, scanner. Contrast, crop, a scale bar and a panel letter. Nothing leaves this computer and no detail is thrown away.
 import { $, $$, el, icon } from './dom.js'
 import * as I from './icons.js'
-import { S, on, say, hush, src, undo, edit, show, thumbs } from './app.js'
+import { S, on, say, sorry, hush, src, undo, edit, show, thumbs } from './app.js'
 import { safely, btn } from './panel.js'
 import { ask } from './files.js'
 import { add } from './insert.js'
@@ -24,7 +24,7 @@ export async function shot({ file, id } = {}) {
     if (file) { say(`Opening ${file.name}…`, null, 0); await new Promise((r) => setTimeout(r, 30)); const b = new Uint8Array(await file.arrayBuffer()); if (isTiff(b)) { const t = tiff(b); pages = t.pages; dot = t.px; channels = t.channels } else { const p = await bitmap(file, file.name); pages = [{ w: p.w, h: p.h, read: () => p }] } }
     else { const n = src().node(id), im = n.tagName === 'img' ? n : [...walk(n)].find((e) => e.tagName === 'img'), u = src().give(attr(im, 'src') || ''); if (!/^data:/.test(u)) throw Error('That picture sits outside the deck. Put it into the deck first, from Check.'); const p = await bitmap(await (await fetch(u)).blob(), 'That picture'); pages = [{ w: p.w, h: p.h, read: () => p }]; words = attr(im, 'alt') || ''; try { old = JSON.parse(attr(n, 'data-fm-shot')) } catch {} if (old?.wide) dot = { size: old.wide / p.w, unit: old.unit } }
     pages[0].read()
-  } catch (e) { return say(e.message, null, 0) } hush()
+  } catch (e) { return sorry(e.message) } hush()
   const read = (() => { const m = new Map(); return (i) => { if (!m.has(i)) { if (m.size > 6) m.delete(m.keys().next().value); const p = pages[i].read(); m.set(i, { p, s: small(p), wide: range(p, true), fit: range(p) }) } return m.get(i) } })()
   const many = channels > 1, names = ['green', 'magenta', 'cyan', 'yellow', 'red', 'blue', 'grey', 'grey'], first = read(0), deep = !!file && (pages[0].bits > 8 || first.p.max !== 255)
   let page = 0, C = Array.from({ length: many ? channels : 1 }, (_, i) => ({ on: i < 4, tint: many ? names[i] : 'grey', r: null })), flip = false, crop = old || !file ? null : null, line = null, tool = 'crop', bar = old ? old.bar || 0 : dot ? -1 : 0, at = old?.at || 'right', ink = old?.ink || 'auto', letter = old?.letter || ''

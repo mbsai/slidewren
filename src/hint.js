@@ -24,6 +24,8 @@ const rest = (e, wait) => { if (e === on) return; hide(); const text = e && says
 /* a control that is off for the moment sends no events of its own in some browsers, so the place under the pointer is asked */
 addEventListener('pointermove', (e) => { if (e.pointerType === 'touch' || e.buttons) return; const t = document.elementFromPoint(e.clientX, e.clientY)?.closest?.(CAN) || null; if (t) rest(t, WAIT); else if (on) hide() }, { passive: true })
 for (const k of ['pointerdown', 'wheel', 'blur', 'dragstart']) addEventListener(k, hide, { capture: true, passive: true })
+/* over the slide, which is a page of its own, some browsers tell this page nothing, not even that the pointer left: so the slide says it */
+addEventListener('message', (e) => { if (on && e.data?.forma && e.data.type === 'over') hide() })
 document.documentElement.addEventListener('pointerleave', hide); addEventListener('scroll', hide, { capture: true, passive: true })
 /* and for those who go from one to the next with the Tab key */
 addEventListener('keydown', (e) => { tabbed = e.key === 'Tab'; hide() }, true)

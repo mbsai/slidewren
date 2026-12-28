@@ -54,7 +54,7 @@ function tone(hex, G, P, kind) {
 const family = (css, P) => (css || '').replace(/font-family:\s*([^;]+)/g, (all, f) => (f.trim() === P.head && P.head !== P.body ? 'font-family: var(--head)' : f.trim() === P.body ? 'font-family: var(--body)' : f.trim() === P.head ? 'font-family: var(--head)' : all))
 
 /* measure: gives a chart's words their width */
-export function recast({ title, lang = 'en', slides, head, body, faces = '' }, { FONTS = [], measure } = {}) {
+export function recast({ title, lang = 'en', slides, head, body, faces = '', high = 810 }, { FONTS = [], measure } = {}) {
   const P = themeOf(slides, head, body), sets = { '': P, ...P.g }, stand = (hex) => (!hex ? null : far(hex, P.paper) < 9 || (grey(hex) && contrast(hex, P.paper) < 1.6 && far(hex, P.paper) < 45) ? '' : ['deep', 'bright', 'tint'].find((k) => far(P.g[k].paper, hex) < 4) ?? null), notes = []
   const out = slides.map((s) => {
     const base = stand(plain(s.bg) ? up(s.bg) : ''), dress = (t, G, kind) => (t || '').replace(HEX, (h, i, all) => (all[i - 1] === '&' ? h : tone(h, G, P, kind)))
@@ -70,6 +70,6 @@ export function recast({ title, lang = 'en', slides, head, body, faces = '' }, {
     const back = !s.bg || base || (base === '' && far(up(s.bg), P.paper) < 4) ? '' : base === '' ? `background: ${tone(s.bg, P, P, 'fill')}` : `background: ${s.bg}`
     return `<section class="slide free${base ? ` g-${base}` : ''}"${back ? ` style="${escapeAttr(back)}"` : ''}${s.turn ? ` data-turn="${s.turn}"` : ''}${s.name ? ` data-title="${escapeAttr(s.name)}"` : ''}>\n${L.join('\n')}${s.notes ? `\n  <aside class="notes" hidden>${escapeText(s.notes)}</aside>` : ''}\n</section>`
   }).join('\n\n')
-  const { name, ...own } = P; return { html: shell({ look: 'clean', lang, title, body: out, css: FREE + faces, own }, FONTS), P }
+  const { name, ...own } = P; return { html: shell({ look: 'clean', lang, title, body: out, css: FREE + faces, own, high }, FONTS), P }
 }
 export { colour }

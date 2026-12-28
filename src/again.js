@@ -1,4 +1,5 @@
 // Slides an AI writes for a deck that is already there: built, fitted, and given back as if a chat had written them.
+import { TRYCSS, TRIED } from './tries.mjs'
 import FONTS from 'fonts'
 import PICTURES from 'pictures'
 import PLAY from 'play'
@@ -14,8 +15,10 @@ import { unpack, inflate, expand, traced, OURS, boxOf, MOVING } from './drawings
 import { settle, sizes } from './settle.js'
 import { shapes } from './figures.js'
 import { kept } from './orders.mjs'
+import { heightOf, sizeOf, shaped } from './size.mjs'
 
 const pen = document.createElement('canvas').getContext('2d'), measure = (t, z, bold, font) => { pen.font = `${bold ? 600 : 400} ${z}px ${font}`; return pen.measureText(t).width }
+export const PLAYING = PLAY
 const TAGS = OURS, flat = (t) => t.replace(/\s+/g, '')
 export const ready = () => unpack(DRAWINGS)
 /* the 3D code, unpacked when a deck needs it */
@@ -24,6 +27,8 @@ export const threeD = async () => (three ||= await inflate(WORLD))
 /* the 3D world a deck has, as the deck keeps it */
 export const worldOf = (s) => { const e = [...walk(s.tree)].find((x) => x.tagName === 'script' && attr(x, 'data-forma-world') !== undefined), r = e && s.inner(e); try { return r ? JSON.parse(s.text.slice(...r)) : null } catch { return null } }
 /* a deck that Slidewren laid out, whose slides can be laid out again */
+/* a deck in one of the looks, also one that was started blank: new layouts fit into it */
+export const ours = (s) => !!LOOKS[own(s)]
 export const madeHere = (s) => !!LOOKS[own(s)] && /<section\b[^>]*class="slide k /.test(s.text)
 export const signs = Object.keys(PICTURES)
 export const groundOf = (s, id) => { const n = s.node(id); return (n && classes(n).find((c) => /^g-(tint|bright|deep)$/.test(c))?.slice(2)) || 'plain' }
@@ -37,31 +42,40 @@ const put = (T, end, html) => { const at = T.text.lastIndexOf(end); if (at > 0) 
 /* tags → parts of an answer, as talk.read gives them */
 export async function lay(reply, s) {
   await ready(); const look = own(s), tones = schemeOf(nowOf(s)) || brought(s) || null; let k = 1; while (s.text.includes(`"n${k}s`)) k++
-  const D = build(`<deck look="${look}">${reply}</deck>`, { look, title: 'x', FONTS, PICTURES, PLAY, measure, pre: `n${k}`, tones, WORLD0: worldOf(s), shape: await shapes(reply, (t) => s.assets.get(t)) }); if (!D) throw Error('There is no slide in this answer.')
+  const D = build(`<deck look="${look}">${reply}</deck>`, { look, title: 'x', FONTS, PICTURES, PLAY, measure, pre: `n${k}`, tones, WORLD0: worldOf(s), high: sizeOf(s.text), shape: await shapes(reply, (t) => s.assets.get(t)) }); if (!D) throw Error('There is no slide in this answer.')
   const { html, tight } = await settle(s.give(D.html)), X = new Source(html), L = [...walk(X.tree)].filter((e) => e.tagName === 'section' && classes(e).includes('k'))
-  return { parts: L.map((e) => X.html(e)), css: D.styles, kit: { scripts: D.scripts, play: D.play, three: D.three && (await threeD()), ground: /<section\b[^>]*\bground\s*=/i.test(reply) }, tight: tight.length > 0, no: D.blank.length ? ['A chart in this answer could not be drawn: its numbers were not in rows. Ask for the chart again, or make it with Chart above the slide.'] : [] }
+  return { runs: D.runs, parts: L.map((e) => X.html(e)), css: D.styles, kit: { scripts: D.scripts, play: D.play, three: D.three && (await threeD()), ground: /<section\b[^>]*\bground\s*=/i.test(reply) }, tight: tight.length > 0, no: D.blank.length ? ['A chart in this answer could not be drawn: its numbers were not in rows. Ask for the chart again, or make it with Chart above the slide.'] : [] }
 }
 /* what a new layout of slide id takes over from it: how it turns, what is said, its background, its foot */
 export function dress(ans, s, id, how) {
   const n = s.node(id); if (!ans.kit || !n) return ans; const old = groundOf(s, id), of = (c) => [...walk(n)].find((v) => classes(v).includes(c))
   return { ...ans, parts: ans.parts.map((h, i) => {
     const X = new Source(h), e = () => [...walk(X.tree)].find((x) => x.tagName === 'section'), mine = how === 'slide' && !i
-    for (const a of n.attrs || []) if (attr(e(), 'data-turn') === undefined && (/^data-(turn|speed)/.test(a.name) || (mine && a.name === 'data-forma-hidden'))) X.setAttr(e(), a.name, a.value)
+    for (const a of n.attrs || []) if (attr(e(), 'data-turn') === undefined && (/^data-(turn|speed|place)/.test(a.name) || (mine && a.name === 'data-forma-hidden'))) X.setAttr(e(), a.name, a.value)
     if (mine && !ans.kit.ground) X.setAttr(e(), 'class', [...classes(e()).filter((c) => !/^g-/.test(c)), ...(old === 'plain' ? [] : ['g-' + old])].join(' '))
     /* a background somebody chose by hand stays */
     if (mine && !ans.kit.ground && attr(n, 'data-forma-back') !== undefined) { const st = {}; for (const x of (attr(n, 'style') || '').split(/;(?![^(]*\))/)) { const k = x.indexOf(':'), p = x.slice(0, k).trim(); if (/^(--(paper|ink|soft|line|accent|wash)|background-(color|image|size|position|repeat)|color)$/.test(p)) st[p] = x.slice(k + 1).trim() } if (Object.keys(st).length) { X.setStyle(e(), st); X.setAttr(e(), 'data-forma-back', attr(n, 'data-forma-back')) } }
+    /* so does the arrangement, while the slide stays of the same kind */
+    const kindOf = (x) => classes(x).find((c) => /^[kf]-/.test(c)) || '', same = mine && kindOf(n) === kindOf(e()); if (same) for (const a of ['data-frame', 'data-items', 'data-parts', 'data-edge', 'data-picked']) { const v = attr(n, a); if (v !== undefined || !/parts|edge/.test(a)) X.setAttr(e(), a, a === 'data-items' && /^(lead|rows)$/.test(v) && /k-numbers[^>]*>[\s\S]*class="art/.test(X.text) ? null : (v ?? null)) }
     let t = X.text; const foot = of('foot'); if (foot) t = t.replace(/<footer class="foot">[\s\S]*?<\/footer>/, () => s.html(foot))
     const logo = of('fm-logo'); if (logo && !t.includes('fm-logo')) t = t.replace(/<\/section>\s*$/, () => s.html(logo) + '\n</section>')
     if (mine) for (const c of ['src', 'notes']) { const was = of(c); if (was && !new RegExp(`class="${c}"`).test(t)) t = c === 'src' && t.includes('<footer') ? t.replace('<footer', () => s.html(was) + '\n<footer') : t.replace(/<\/section>\s*$/, () => s.html(was) + '\n</section>') } return t
   }) }
 }
-export const threeTag = (code) => `<script data-forma-three>\n/* 3D, drawn with three.js, under the MIT License. Copyright 2010-2025 three.js authors. Added by Slidewren */\n${code.trim()}\n</script>`
+export const threeTag = (code) => `<script data-forma-three="2">\n/* 3D, drawn with three.js, under the MIT License. Copyright 2010-2025 three.js authors. Added by Slidewren */\n${code.trim()}\n</script>`
+const playTag = (more) => `<script data-forma-play="4">\n/* Quizzes, sliders and models. Added by Slidewren */\n${PLAY.trim()}\n${more.trim()}\n</script>`.replace(/\n+<\/script>$/, '\n</script>')
+/* is this code in the deck? If it is an old one, the new takes its place */
+function renew(T, name, tag) {
+  const e = [...walk(T.tree)].find((x) => x.tagName === 'script' && attr(x, 'data-forma-' + name) !== undefined && (name === 'three' || /window\.FormaOwn\s*=/.test(T.text.slice(...(T.inner(x) || [0, 0]))))); if (!e) return false
+  if (attr(e, 'data-forma-' + name) !== (name === 'play' ? '4' : '2')) { const [a, b] = T.range(e), [c, d] = T.inner(e); T.edit([{ start: a, end: b, text: tag(T.text.slice(c, d)) }]) } return true
+}
 /* the changed deck gets what the new slides need and it does not have yet */
 export function supply(T, kit) {
-  const need = lacks(T.text, kit ? PARTS : /class="(?:[^"]* )?mv-|data-draw=/.test(T.text) ? [MOVING] : []); if (need.length) put(T, '</head', `<style data-forma-kit>\n${need.join('\n').trim()}\n</style>`)
-  if (/<section\b[^>]*\bdata-turn=/.test(T.text) && /<main class="deck"/.test(T.text)) tend(T, '.deck > .slide', MOTION)
-  if (kit?.three && !T.text.includes('data-forma-three')) put(T, '</body', threeTag(kit.three))
-  if (kit?.play) { const has = T.text.includes('data-forma-play'); if (!has || kit.scripts) put(T, '</body', `<script data-forma-play>\n${has ? '' : PLAY.trim() + '\n'}${kit.scripts}\n</script>`.replace(/\n+<\/script>$/, '\n</script>')) } return T
+  const high = heightOf(T.text), need = lacks(shaped(T.text, 810), kit ? (TRIED.test(T.text) ? [...PARTS, TRYCSS] : PARTS) : /class="(?:[^"]* )?mv-|data-draw=/.test(T.text) ? [MOVING] : []); if (need.length) put(T, '</head', `<style data-forma-kit>\n${shaped('<html>' + need.join('\n').trim(), high).replace(/^<html[^>]*>/, '')}\n</style>`)
+  if (/<section\b[^>]*\bdata-turn=|\bdata-(?:door|live|fly)=/.test(T.text) && /<main class="deck"/.test(T.text)) tend(T, '.deck > .slide', MOTION)
+  /* a deck made by an earlier Slidewren gets the present code. Pieces of its own that stand in the same script stay */
+  if (kit?.three) renew(T, 'three', () => threeTag(kit.three)) || put(T, '</body', threeTag(kit.three))
+  if (kit?.play) { const has = renew(T, 'play', (old) => { const at = old.search(/\/\* slide \d+: its own piece \*\/|^FormaOwn\(/m); return playTag(at < 0 ? '' : old.slice(at)) }) || T.text.includes('data-forma-play'); if (!has) put(T, '</body', playTag(kit.scripts || '')); else if (kit.scripts) put(T, '</body', `<script data-forma-play>\n${kit.scripts}\n</script>`) } return T
 }
 /* ready-made drawings inside an answer that came as HTML */
 export async function drawn(reply) {

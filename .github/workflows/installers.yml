@@ -3,7 +3,7 @@ name: Try the installers
 on:
   workflow_dispatch:
     inputs:
-      tag: { description: Release, required: true, default: v1.0.0 }
+      tag: { description: Release, required: true, default: v1.0.1 }
 permissions:
   contents: write # a release that is still a draft can only be read with this
 env: { GH_TOKEN: "${{ github.token }}", TAG: "${{ inputs.tag }}", GH_REPO: "${{ github.repository }}", PYTHONUTF8: "1", SHOTS: shots }

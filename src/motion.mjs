@@ -1,14 +1,14 @@
 // What a deck's file says about movement: how slides turn, what comes on a click, which tables sort. Written as plain attributes, with one small script that reads them.
 import { walk, attr } from './source.mjs'
-export const TURNS = { own: 'Deck’s own', cut: 'None', fade: 'Fade', push: 'Push', rise: 'Push up', cover: 'Cover', wipe: 'Wipe', zoom: 'Zoom', flip: 'Turn over', open: 'Open', focus: 'Focus', soft: 'Soft wipe', tiles: 'Tiles', morph: 'Morph' }
+export const TURNS = { own: 'Deck’s own', cut: 'None', fade: 'Fade', push: 'Push', rise: 'Push up', cover: 'Cover', wipe: 'Wipe', zoom: 'Zoom', flip: 'Turn over', open: 'Open', focus: 'Focus', soft: 'Soft wipe', tiles: 'Tiles', morph: 'Morph', travel: 'Camera' }
 export const SPEEDS = { quick: 'Quick', normal: 'Normal', slow: 'Slow' }
-export const WAYS = { fade: 'Fades in', rise: 'Comes up', left: 'From the left', grow: 'Grows', wipe: 'Is uncovered' }
+export const WAYS = { fade: 'Fades in', rise: 'Comes up', left: 'From the left', grow: 'Grows', wipe: 'Is uncovered', out: 'Goes away', dim: 'Steps back', pulse: 'Draws the eye' }
 /* decks made with Reveal have all of this already */
 export const REVEAL = { cut: 'none', fade: 'fade', push: 'slide', flip: 'convex', zoom: 'zoom', morph: 'none' }, REVEAL_WAYS = { fade: '', rise: 'fade-up', left: 'fade-right', grow: 'grow', wipe: '' }
 const el = (s, tag) => [...walk(s.tree)].find((e) => e.tagName === tag), script = (s) => [...walk(s.tree)].find((e) => e.tagName === 'script' && attr(e, 'data-forma-motion') !== undefined)
 /* the script goes in with the first of these and out with the last */
 export function tend(s, sel, code) {
-  const need = [...walk(s.tree)].some((e) => attr(e, 'data-turns') || (attr(e, 'data-turn') || 'own') !== 'own' || attr(e, 'data-step') !== undefined || attr(e, 'data-sort') !== undefined), now = script(s), text = `<script data-forma-motion data-slides="${sel.replace(/"/g, '&quot;')}">\n/* How slides turn, what comes on a click, and tables that sort. Added by Slidewren, and used by nothing else */\n${code.trim()}\n</script>`
+  const need = [...walk(s.tree)].some((e) => attr(e, 'data-turns') || (attr(e, 'data-turn') || 'own') !== 'own' || attr(e, 'data-step') !== undefined || attr(e, 'data-sort') !== undefined || attr(e, 'data-door') !== undefined || attr(e, 'data-live') !== undefined || attr(e, 'data-fly') !== undefined || attr(e, 'data-wait') !== undefined || attr(e, 'data-loop') !== undefined), now = script(s), text = `<script data-forma-motion data-slides="${sel.replace(/"/g, '&quot;')}">\n/* How slides turn, what comes on a click, and tables that sort. Added by Slidewren, and used by nothing else */\n${code.trim()}\n</script>`
   if (!need) { if (now) { const [a, b] = s.range(now); s.edit([{ start: a, end: s.text[b] === '\n' ? b + 1 : b, text: '' }]) } return }
   if (now) { const [a, b] = s.range(now); if (s.text.slice(a, b) !== text) s.edit([{ start: a, end: b, text }]); return }
   const at = s.text.toLowerCase().lastIndexOf('</body'), p = at < 0 ? s.text.length : at; s.edit([{ start: p, end: p, text: text + '\n' }])
@@ -32,6 +32,10 @@ export function turnOf(s, id, reveal, at = 0, ids = []) {
   const n = id ? s.node(id) : {}; if (!n) return ['own', 'normal', false]; if (reveal) { if (morphs(s, ids, at)) return ['morph', { fast: 'quick', slow: 'slow' }[attr(n, 'data-transition-speed')] || 'normal', false]; const v = attr(n, 'data-transition'), k = Object.keys(REVEAL).find((x) => REVEAL[x] === v); return [k || 'own', { fast: 'quick', slow: 'slow' }[attr(n, 'data-transition-speed')] || 'normal', false] }
   const own = id ? attr(n, 'data-turn') : listed(s)[at] || undefined, v = own ?? attr(el(s, 'html') || {}, 'data-turn') ?? 'own', [k, sp] = v.split(' '); return [TURNS[k] ? k : 'own', SPEEDS[sp] ? sp : 'normal', own === undefined && v !== 'own']
 }
+/* seconds until the next slide comes by itself. One slide, or the whole deck */
+export const waitOf = (s, id) => { const own = id && attr(s.node(id) || {}, 'data-wait'), all = attr(el(s, 'html') || {}, 'data-wait'); return { own: own === undefined ? null : +own || 0, all: +all || 0, loop: attr(el(s, 'html') || {}, 'data-loop') !== undefined } }
+export function setWait(s, { id, ids, all, seconds }) { const v = seconds > 0 ? String(seconds) : null; if (all) { for (const i of ids) if (attr(s.node(i), 'data-wait') !== undefined) s.setAttr(s.node(i), 'data-wait', null); s.setAttr(page(s), 'data-wait', v) } else s.setAttr(s.node(id), 'data-wait', v ?? (attr(el(s, 'html') || {}, 'data-wait') ? '0' : null)) }
+export const setLoop = (s, on) => s.setAttr(page(s), 'data-loop', on ? '' : null)
 const inside = (s, slide) => [...walk(s.node(slide))].filter((e) => attr(e, 'data-step') !== undefined)
 const num = (e) => +(attr(e, 'data-step') || '').split(' ')[0] || 0, way = (e) => (attr(e, 'data-step') || '').split(' ')[1] || 'fade'
 /* the steps of a slide in their order, each with the things that come together */
