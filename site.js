@@ -1,5 +1,5 @@
 /* The one place that names the version offered for download */
-const VERSION = '1.1.0'
+const VERSION = '1.2.0'
 const $ = (q, r = document) => r.querySelector(q), all = (q, r = document) => [...r.querySelectorAll(q)]
 
 /* ---------- downloads ---------- */
