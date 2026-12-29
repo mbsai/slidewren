@@ -66,6 +66,12 @@ section { padding-block: clamp(64px, 8vw, 120px) }
 
 video, .shot { width: 100%; border-radius: 12px; box-shadow: 0 18px 50px -22px #2a355866, 0 0 0 1px #2a35581a; background: #fff }
 
+.night { background: var(--navy); color: #dfe5f1 } .night h2, .night h3 { color: #fff } .night a { color: #ffc38a; font-weight: 600 } .night :focus-visible { outline-color: #ffc38a }
+.films { display: grid; grid-template-columns: 1fr 1fr; gap: 44px clamp(24px, 3vw, 48px); margin: 48px 0 0; padding: 0; list-style: none } .films h3 { margin: 24px 0 8px } .films a { padding-block: 12px }
+.film { position: relative } .film video { aspect-ratio: 16 / 9; box-shadow: none }
+.under { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 8px }
+.stop { min-height: 44px; min-width: 84px; padding: 0 16px; border: 0; border-radius: 10px; background: #ffffff1f; color: #fff; font: 600 16px Plex, sans-serif; cursor: pointer } .stop:hover { background: #ffffff33 }
+
 .files { width: 100%; border-collapse: collapse; margin-top: 40px } .files td, .files th { text-align: left; padding: 20px 24px 20px 0; border-top: 1px solid var(--line); vertical-align: top; font-weight: 400 }
 .files th { font: 700 22px/1.35 Bricolage, sans-serif; white-space: nowrap } .files td:last-child { text-align: right; padding-right: 0; white-space: nowrap } .files tr:last-child > * { border-bottom: 1px solid var(--line) }
 .files .mine th::after { content: 'Your system'; font: 600 14px Plex, sans-serif; letter-spacing: 0; margin-left: 12px; padding: 3px 9px; border-radius: 7px; background: #ffe3cf; color: #7d2408; vertical-align: 3px }
@@ -83,7 +89,7 @@ dialog .stage { position: relative; aspect-ratio: 16 / 9; width: min(100%, calc(
 @media (max-width: 900px) {
   body { font-size: 17px }
   header nav a:not(.keep) { display: none }
-  .hero, .two, .two.flip, .head, .notes, .why { grid-template-columns: minmax(0, 1fr) } .two.flip > .words { order: 0 }
+  .hero, .two, .two.flip, .head, .films, .notes, .why { grid-template-columns: minmax(0, 1fr) } .two.flip > .words { order: 0 }
   .decks { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px 16px } .decks li, .decks li:nth-child(-n+2) { grid-column: span 1 }
   .files, .files tbody, .files tr, .files th, .files td { display: block; border: 0; padding: 0 } .files tr { border-top: 1px solid var(--line); padding-block: 18px } .files tr:last-child > * { border: 0 } .files td:last-child { text-align: left; margin-top: 4px }
 }

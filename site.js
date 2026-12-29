@@ -11,13 +11,13 @@ if (os) {
   get.textContent = { mac: 'Download for Mac', windows: 'Download for Windows', linux: 'Download for Linux' }[os]
   if (os === 'windows') get.href = $('[data-file]', row).href /* on a Mac the chip matters and on Linux the package, so the button leads to the list */
 }
-if (touch) { $('#get').textContent = 'See the downloads'; $('#lesson').classList.add('quiet'); const read = $('[data-deck].quiet'); read.classList.remove('quiet'); read.style.order = -1 }
+if (touch) { $('#get').textContent = 'See the downloads'; $('#lesson').classList.add('quiet'); const read = $('#learn [data-deck]'); read.classList.remove('quiet'); read.style.order = -1 }
 
 /* ---------- a deck played on the page ---------- */
 const show = $('#show'), stage = $('.stage', show); let from = null
 const press = (key) => { const w = $('iframe', stage)?.contentWindow; try { w.document.body.dispatchEvent(new w.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })) } catch {} }
 const open = (a) => {
-  from = a; $('#name').textContent = $('b', a)?.textContent || 'Learn Slidewren'
+  from = a; $('#name').textContent = a.dataset.name || $('b', a)?.textContent || 'Learn Slidewren'
   const f = document.createElement('iframe'); f.title = $('#name').textContent; f.src = a.getAttribute('href')
   f.addEventListener('load', () => { try { f.contentWindow.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !f.contentDocument.fullscreenElement) show.close() }); f.contentWindow.focus() } catch {} })
   stage.replaceChildren(f); show.showModal(); document.documentElement.style.overflow = 'hidden'
@@ -27,6 +27,17 @@ show.addEventListener('close', () => { stage.replaceChildren(); document.documen
 show.addEventListener('click', (e) => { if (e.target === show || e.target.closest('#shut')) show.close(); const b = e.target.closest('[data-go]'); if (b) press(b.dataset.go > 0 ? 'ArrowRight' : 'ArrowLeft') })
 show.addEventListener('keydown', (e) => { if (/^(ArrowLeft|ArrowRight)$/.test(e.key)) press(e.key) })
 
+/* ---------- films that play while they are in view ---------- */
+{
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, mine = new Set()
+  const films = all('.film video'), run = (v) => v.play().catch(() => {})
+  for (const v of films) {
+    const b = $('.stop', v.closest('li')), of = b.getAttribute('aria-label').replace('Pause ', ''), tell = () => { b.textContent = v.paused ? 'Play' : 'Pause'; b.setAttribute('aria-label', `${b.textContent} ${of}`) }; b.hidden = false; tell(); v.addEventListener('play', tell); v.addEventListener('pause', tell)
+    b.addEventListener('click', () => { if (v.paused) { mine.delete(v); run(v) } else { mine.add(v); v.pause() } })
+    if (calm) mine.add(v)
+  }
+  if ('IntersectionObserver' in window) { const eye = new IntersectionObserver((L) => { for (const e of L) if (!e.isIntersecting) e.target.pause(); else if (!mine.has(e.target)) run(e.target) }, { threshold: .5 }); films.forEach((v) => eye.observe(v)) }
+}
 /* ---------- the slide that can be changed ---------- */
 {
   const box = $('#edit'), svg = $('svg', box), title = $('.t', box), first = title.textContent, START = () => ({ v: [48, 61, 97], a: [[660, 395], [1060, 330]], c: '#ff5a33' }), HUES = [['Orange', '#ff5a33'], ['Teal', '#10717d'], ['Blue', '#2b5fd9'], ['Green', '#2f8f57'], ['Violet', '#7a4bb8']]
