@@ -22,7 +22,7 @@ The launcher does for the single file what the app does by itself. It needs Node
 | Have the tools beside the slide instead | The button at the right end of the row above the slide. The slide gets smaller and nothing lies over it. While Ask AI or Check is open, the tools stand above |
 | Copy, cut, paste, duplicate, delete | Click a thing, then the Edit tab, the right mouse button, or the usual keys. It also works on another slide, and in another deck |
 | See what can be done with a thing or a slide | Click it with the right mouse button |
-| Pick several things | Shift and click, or draw a box around them. Group them and they stay together |
+| Pick several things | Shift and click, or draw a box around them. Group them and they stay together. Pull the frame round them to size or turn them as one |
 | Line up, bring to front, turn, flip, lock | The Edit tab, or the round handle above a thing to turn it |
 | Bullets, numbers, line spacing, columns, a link | Click the words, then the Edit tab. "Signs in front" has dots, ticks, arrows, 1. 2. 3., a) b) c), Roman numbers and 1.1 |
 | Put a point one level deeper | Put the cursor at the start of the point and press Tab. Shift and Tab brings it back |
@@ -39,17 +39,21 @@ The launcher does for the single file what the app does by itself. It needs Node
 | Change the whole style | The Design tab: "All looks". There are fifty-seven, nineteen of them plain or drawn in a style of their own. For decks that Slidewren made or converted |
 | Put a ready-made drawing on a slide | Drawing, above the slide. There are 1,298, in 13 groups or found by name. Choose a movement and the drawings in the window show it |
 | Show steps or a timeline | Steps or Timeline, above the slide. Steps have eight looks: boxes, chevrons, numbers, a staircase, down the page, a circle, a funnel, a pyramid. Timelines have seven. Click one on a slide to change its look or add one more. The words stay |
+| Walk through a timeline or steps | Click it, then "Present point by point". Tick the points of interest and pick one of six motions: the point comes to the middle, the marker travels, the strip rolls down the side, the point opens, a wheel turns, or the next point comes towards you. Every point gets a slide for its details. When you present, the timeline travels from one to the next, and a click on a point goes straight to it. Change a date on one slide and it changes on all. The AI can do it too: ask it to walk through the timeline or the steps, and it writes the details of every point as well |
+| Add a card, a level, a person, a stage | Click anywhere in one. Its tab above the slide has One more, Remove, Earlier and Later |
 | Put a 3D world behind the slides | The Design tab: "3D world". Pick the sea, space, the sky or a dark room, tick the slides that show it, and choose what the camera looks at |
 | Work on a PDF | Drop it on the first page. The words can be changed. Everything else on a page is one picture behind them |
 | Work on a PowerPoint file | Drop it on the first page, or use Open. It becomes an HTML deck; the file itself is not changed |
 | Get everything in a deck whose code draws its slides | The Design tab, then "Convert to a Slidewren deck" |
 | Start from nothing | On the first page pick Blank, or an outline such as Progress update or Longer talk |
 | Add a slide | New slide, then one of sixty layouts, some of them for posters, flyers and leaflets. Click a `[…]` place to fill it, Tab for the next |
-| Fill a table | Paste cells from a spreadsheet, or type and press Tab |
+| Fill a table | Pick the table or a cell and paste cells from a spreadsheet, or type and press Tab |
+| Change the size of columns and rows | Click a cell, then pull the lines between them |
 | Change a table | Click a cell, then the Edit tab: rows and columns, joining and splitting cells, moving, sorting, fills, six styles, a row of totals, and a chart made from it |
 | Change a picture | Click it, then the Edit tab: crop, thirteen shapes, soft edges, light and colour, shadow, frame. "See-through background" takes away a plain colour, as behind a logo |
 | Draw a diagram | New slide, then the diagram layout. Click a box to add the next one or an arrow, or to turn the whole diagram across or down |
 | Change an arrow or a shape | Click it, then the Edit tab: weight, dashes, ends, bend, fill, and words inside |
+| Give a shape another outline | Pull its yellow handle, or press "Edit points": pull the points, click the outline for a new one, double-click a point to make it round or sharp, Delete removes it |
 | Choose a kind of quiz | Quiz, above the slide: one right answer, true or false, several right, cards to turn, put in order, find the pairs, type the answer, guess a number. "One question at a time" keeps a score. An answer can have its own reply, and each kind has three looks. Double-click a quiz to change its kind |
 | See a slide as the audience will | Preview, below the slide. Buttons, sliders and models work there |
 | Add a quiz, a slider or a 3D model | New slide, or Quiz and 3D model above the slide, Slider under More. A model can be ready-made, your own GLB, glTF, STL or OBJ file, or one of 522 free ones from Poly Haven |
@@ -60,6 +64,7 @@ The launcher does for the single file what the app does by itself. It needs Node
 | Use the colours of your organisation | The Design tab: "Your organisation". Paste codes or open a PowerPoint file or template that has them |
 | Move one piece from slide to slide, such as a bird | Click the drawing, then "When the slide turns": "Flies on to the next slide". Put the same drawing on the next slide, in any pose |
 | Choose how slides change | The Transitions tab |
+| Choose how the camera goes from topic to topic | On an overview or a map: straight there, in a low arc, or out to the whole and in again. Transitions, "To the next topic" |
 | Let things glide from one slide to the next | Transitions, then Morph. "Copy this slide" is beside it: move or change things on the copy |
 | Show things one at a time | Click a thing, then Animation above the slide. A thing can also go away, step back or draw the eye |
 | Set when a thing comes | Animation: "Starts" on a click, with or after the one before, or when the slide opens. "Takes" is how long it lasts and "Waits first" how late it begins, in seconds |
@@ -68,7 +73,7 @@ The launcher does for the single file what the app does by itself. It needs Node
 | Let the deck run by itself | The Transitions tab: "Runs by itself", with the seconds, and starting again at the end |
 | Let a chart build up | Click the chart: "While presenting". All at once, part after part, or a part at each click |
 | Add text, a picture, a chart, a table, a shape and more | The icons beside the tabs. Pictures can also be dropped or pasted |
-| Change a chart | Double-click it. There are 29 kinds. A spreadsheet can be pasted into its table |
+| Change a chart | Double-click it. There are 30 kinds. A spreadsheet can be pasted into its table |
 | Move, copy, add or delete slides | Drag them on the left, or use the dots on a slide |
 | Find what goes wrong | Check |
 | Ask a chat | Press Ask AI, write what you want, copy, paste into your chat, then paste the answer back |
@@ -88,6 +93,8 @@ The launcher does for the single file what the app does by itself. It needs Node
 
 | To | Do this |
 |---|---|
+| Get what you do not have: a figure, a table, a drawing, a picture | Insert, then "Find on the web". See [What is missing](#what-is-missing) |
+| Fly over a map from place to place | Insert, then "Map journey". The world, or the states and provinces of a country, with the borders as you want them drawn |
 | Plot repeats, dose curves or scatter | Chart, then a kind under "Measurements". Paste the numbers or open a CSV file |
 | Add a microscope or gel picture | More, then "Instrument picture". A dropped TIFF opens the same window |
 | Put a plot saved as PDF on a slide | Drop it on the slide. A PDF with one page becomes a picture |
@@ -160,6 +167,25 @@ Along with a request go short lessons about drawing, movement, 3D or things to p
 - **Questions.** Ask something about your deck and the answer appears in the pane.
 - **Send it back to fix.** If an answer has a fault, this button sends it back with what is wrong. Without a key it copies a note for your chat. A request with a key may cost money, so it never happens by itself.
 
+## What is missing
+
+An AI does not know today's weather, last year's figures or how a certain machine is built, and it should not guess. So it writes `[to fill in: population of Kenya, 2024]` on the slide. After a draft Slidewren says how many such places there are. "Find what is missing" goes through them, and Insert, then "Find on the web" looks up anything else.
+
+It is off until you switch it on in that window. Slidewren shows what was found, from where and of what date. Nothing goes on a slide until you press "Use it", and the source comes with it.
+
+| What | Where it comes from |
+|---|---|
+| Fact or number | Your AI searches the web. If it names a page that its search did not bring, Slidewren says so |
+| Table or chart | The same, in rows, for a table or a chart you can edit |
+| Drawing to edit | For a schematic, a plan, a mechanism, anatomy or the like, your AI reads how the thing is built and draws it, in parts you can move, colour and rename. The slide says that an AI drew it, and from what. Check it |
+| Picture | Openly licensed photos and drawings from Wikimedia Commons and Openverse, without an AI. The maker and the licence go on the slide |
+| From an address | A CSV or JSON file, a table on a page, a picture, a drawing or an outline in GeoJSON |
+
+- **What leaves your computer:** the words you look for, and with an AI also the title of the deck and the heading of the slide. Never the deck itself. An address is asked for as it stands.
+- **Who can search:** Claude Code and Codex on your computer, and keys for Anthropic, OpenAI, xAI and OpenRouter. A service may charge for a search. Others cannot search from here. Pictures and addresses need no AI.
+- **Later:** click what was found, then "Look it up again". It never changes by itself, and a deck with found things needs no internet.
+- **In a browser, without the app or the launcher,** only addresses that allow it can be fetched.
+
 ## Colour schemes
 
 There are sixteen, plus one made from any colour you choose. A scheme changes backgrounds, words, charts, drawings and 3D models on every slide, in one step that Undo takes back. You can try several one after another: each starts from the first colours, and "Back to the first colours" returns to them. In a deck made elsewhere, Slidewren swaps the hues and keeps how light or dark each one is, so words stay as readable as they were. Photos do not change.
@@ -198,7 +224,7 @@ If Claude Code, Codex or Antigravity is on this computer and signed in, Slidewre
 
 - **Sign-in stays in the program.** Slidewren has no sign-in of its own and never sees your password or token.
 - **It uses your plan's limits**, not pay-as-you-go. Slidewren hides any API key in your settings from the program. If the program itself is signed in with a paid key, the window says so.
-- **The program only writes.** Slidewren starts it in an empty folder with its tools off, so it should not read or change your files.
+- **The program only writes.** Slidewren starts it in an empty folder with its tools off, so it should not read or change your files. Only while it looks something up for you is its web search on.
 - **Pictures:** Claude Code and Codex see them. Antigravity gets only their names.
 - **Antigravity:** Google's terms forbid using it as a "raw model proxy". It is not clear whether this counts, so it is your decision.
 - This does not work if you open `Slidewren.html` by itself, because a page cannot start a program.
@@ -228,6 +254,6 @@ Claude Code, Codex and Antigravity were used for real, and so was OpenRouter wit
 - CZI, ND2, LIF, DICOM and PDF figures have to be saved as TIFF or PNG first.
 - Morph pairs things by their words, picture or place. A thing that changed completely fades instead. In a Reveal deck, Reveal's own version of it is used.
 - A 3D world adds about 550 KB to a deck and needs WebGL. Without it the slides keep a dark ground. Ready-made drawings stand in it like cut-out card, not as solid things.
-- Compared with PowerPoint, these are missing: comments, several people working at once, macros, recording and rehearsed timings, freehand drawing, WordArt and text on a curve, joining shapes, films cut to length, and rulers.
+- Compared with PowerPoint, these are missing: several people working at once, macros, recording your voice, WordArt and text on a curve, films cut to length, and rulers. Comments in a .pptx file are not taken over.
 - Firefox is not tested.
 - A PDF shows every slide with all its steps, and nothing moves. A quiz that asks one question at a time shows its first question there.

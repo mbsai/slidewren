@@ -1,4 +1,5 @@
 // What a chat is asked, and how its answer is read. The same words go to a chat window by copy and paste, or to an AI service with a key.
+import { MISSING } from './seek.mjs'
 import { Source, TAGS, walk, kids, isEl, attr, classes, textOf, tidy } from './source.mjs'
 import { rules, selectors, declarations } from './css.mjs'
 import { ownSheet, addCss, library } from './style.mjs'
@@ -24,19 +25,42 @@ the same lines, changed
 - To remove something, leave NEW empty.
 - Do not write "rest unchanged" anywhere.`
 
+/* a chart is asked for by its settings: its drawing stays at home and is made again from what comes back */
+const LATER = '<svg data-later=""></svg>'
+export const unpainted = (html) => html.replace(/(<figure\b[^>]*\sdata-fm-chart="[^"]*"[^>]*>)\s*<svg\b[\s\S]*?<\/svg>\s*(?=<\/figure>)/g, `$1${LATER}`)
+export const askCharts = (html) => (html.includes('data-fm-chart=') ? `
+- A figure with data-fm-chart is a chart. Slidewren draws it from that attribute, so change only the attribute, never the drawing, and leave ${LATER} as it stands. It holds JSON with every quote written as &quot;. Leave out what you do not change, never what is there.
+  type: columns, bars, stacked (upright), across (stacked, on their side), full, lines, area, pie, ring and others. labels: the names. series: [{name, values}]. tones: a colour for each series. xName and yName: names of the axes. thick: width of the bars, 15 to 100. size: [width, height, letter size] in pixels. If you change the size, give the figure the same width and height in its style.
+  Names beside bars and across: each stands on one line as soon as there is width for it. For names on one line, make the chart wider or the letters a little smaller. room: the share of the width that the names get, 10 to 75, or null for as much as they need. keyAt: the place of the legend: right, left, above or below, all outside the plot. noKey: true takes it away.` : '')
+/* every chart in an answer gets its drawing: the old one if nothing about it changed, else a new one. B: the deck as it was sent */
+export function paint(T, B, make) {
+  const charts = (s) => [...walk(s.tree)].filter((e) => attr(e, 'data-fm-chart') !== undefined && s.inner(e)), data = (e) => { try { const d = JSON.parse(attr(e, 'data-fm-chart')); return d && Array.isArray(d.series) && Array.isArray(d.labels) ? d : null } catch { return null } }
+  const old = charts(B).map((e) => ({ d: data(e), raw: attr(e, 'data-fm-chart'), html: B.text.slice(...B.inner(e)) })), px = (e, k) => +(new RegExp(`(?:^|;)\\s*${k}\\s*:\\s*([\\d.]+)px`).exec(attr(e, 'style') || '')?.[1] || 0), same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
+  const jobs = charts(T).map((e, i) => ({ id: T.id(e), i, e, later: /data-later|^\s*$/.test(T.text.slice(...T.inner(e))) })).filter((j) => j.later || !old.some((o) => o.raw === attr(j.e, 'data-fm-chart')))
+  for (const { id, i, later } of jobs) {
+    const e = T.node(id), got = data(e), was = old.find((o) => o.raw === attr(e, 'data-fm-chart') || (o.d && same(o.d, got))) || null, put = (text, raw) => { const [a, b] = T.inner(T.node(id)); T.edit([{ start: a, end: b, text }]); if (raw !== undefined) T.setAttr(T.node(id), 'data-fm-chart', raw) }
+    if (!got) { if (later && old[i]) put(old[i].html, old[i].raw); continue }
+    const o = was?.d || old[i]?.d, w = px(e, 'width'), h = px(e, 'height'), had = Array.isArray(got.size) && got.size.length === 3 && got.size.every((v) => v > 0) ? got.size : o?.size; if (!had) continue
+    const asked = !o?.size || !same(had, o.size), size = asked || !w ? [...had] : [w, h || had[1], had[2]], still = o?.size && Math.abs(size[0] - o.size[0]) < 2 && Math.abs(size[1] - o.size[1]) < 2 && size[2] === o.size[2]
+    if (was && still) { if (later) put(was.html, was.raw); continue }
+    const d = { ...got, size }, svg = make(d, size); if (!svg) { if (later && old[i]) put(old[i].html, old[i].raw); continue }
+    put(`\n${svg}\n`, JSON.stringify(d)); if (asked && w) T.setStyle(T.node(id), { width: size[0] + 'px', ...(h ? { height: size[1] + 'px' } : {}) })
+  }
+}
+
 export function askSlide({ words, html, css, size, picked, n, of, more = '', titles = [] }) {
   return `This is slide ${n} of ${of} in an HTML presentation. ${words.trim()}
 
-${KEEP}${picked ? `\nI mean this part of the slide:\n${fence('html', picked)}` : ''}${titles.length > 1 ? `\nThe slides of the deck, only so that you know where this one stands: ${titles.map((t, i) => `${i + 1}. ${t}`).join('  ')}\n` : ''}
+${KEEP}${picked ? `\nI mean this part of the slide:\n${fence('html', unpainted(picked))}` : ''}${titles.length > 1 ? `\nThe slides of the deck, only so that you know where this one stands: ${titles.map((t, i) => `${i + 1}. ${t}`).join('  ')}\n` : ''}
 
 How to answer
 - One html code block with the whole slide, from its first tag to its last. Leave nothing out, even what stays the same.
 - If new styles are needed, put them in one <style> block after the slide, inside the same code block. They will apply to this slide only.
-- The slide is ${size[0]} by ${size[1]} pixels. Everything must fit, with no scrolling and nothing overlapping.${PICTURES(html)}
+- The slide is ${size[0]} by ${size[1]} pixels. Everything must fit, with no scrolling and nothing overlapping.${askCharts(html)}${PICTURES(html)}
 ${LOCAL}${more}
 
 The slide
-${fence('html', html)}
+${fence('html', unpainted(html))}
 
 The styles it uses now
 ${fence('css', css || '/* none */')}
@@ -51,12 +75,13 @@ How to answer
 - One html code block with the whole new slide. Use the same outer tag and classes as the slide below, so it looks like part of the same deck.
 - If new styles are needed, put them in one <style> block after the slide, inside the same code block. They will apply to the new slide only.
 - The slide is ${size[0]} by ${size[1]} pixels. Everything must fit, with no scrolling and nothing overlapping.
-- Do not make up facts or numbers. If something is missing, write [to fill in].
+- Do not make up facts or numbers. If something is missing, ${MISSING}. What changes from day to day, such as weather, prices, rates or scores, counts as missing.
 - Take the look from the slide below: its fonts, colours and margins. Do not take its arrangement: choose one that suits the new slide.
+${askCharts(html)}
 ${LOCAL}${more}
 
 A slide from the deck, for its look
-${fence('html', html)}
+${fence('html', unpainted(html))}
 
 Its styles
 ${fence('css', css || '/* none */')}

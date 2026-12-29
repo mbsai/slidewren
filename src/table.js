@@ -5,13 +5,13 @@ import * as I from './icons.js'
 import { S, on, fire, say, src, undo, typeInto, made, stopTyping } from './app.js'
 import { safely, btn, apply, swatches } from './panel.js'
 import { walk, attr, escapeText, textOf, tidy, classes } from './source.mjs'
-import { gridOf, placeOf, addRow, addCol, join, split, moveRow, moveCol, sortRows, totalRow, headings, rowsText, forChart, figureOf, STYLES, PACE, TABLE } from './cells.mjs'
+import { evenOut, gridOf, placeOf, addRow, addCol, join, split, moveRow, moveCol, sortRows, totalRow, headings, rowsText, forChart, figureOf, STYLES, PACE, TABLE } from './cells.mjs'
 import { addCss } from './style.mjs'
 import { contrast } from './css.mjs'
 
 /* text from a spreadsheet or a csv file as rows of cells */
-export function cells(t) {
-  t = t.replace(/\r\n?/g, '\n').replace(/^\ufeff/, ''); const first = t.split('\n')[0], sep = first.includes('\t') ? '\t' : (first.match(/;/g) || []).length > (first.match(/,/g) || []).length ? ';' : ',', out = [['']]; let q = false
+export function cells(t, by) {
+  t = t.replace(/\r\n?/g, '\n').replace(/^\ufeff/, ''); const first = t.split('\n')[0], sep = by || t.includes('\t') ? '\t' : (first.match(/;/g) || []).length > (first.match(/,/g) || []).length ? ';' : ',', out = [['']]; let q = false
   for (let i = 0; i < t.length; i++) { const c = t[i], row = out.at(-1); if (q) { if (c === '"' && t[i + 1] === '"') { row[row.length - 1] += '"'; i++ } else if (c === '"') q = false; else row[row.length - 1] += c } else if (c === '"' && !row.at(-1)) q = true; else if (c === sep) row.push(''); else if (c === '\n') out.push(['']); else row[row.length - 1] += c }
   while (out.length > 1 && out.at(-1).every((c) => !c.trim())) out.pop(); return out.map((r) => r.map((c) => c.trim()))
 }
@@ -37,12 +37,14 @@ export function sizeBox(at, done) {
 }
 /* writes rows into a table from one cell on; the table grows when they need more room */
 export async function fill(id, table, rows) {
-  const at = placeOf(src(), table, id); if (!at) return; const wide = Math.max(...rows.map((r) => r.length))
+  const at = placeOf(src(), table, id); if (!at) return; const wide = Math.max(...rows.map((r) => r.length)); let lost = 0, more = false
   if (await safely('Paste cells', (s) => {
-    for (let G = gridOf(s, table); G.h < at.y + rows.length; G = gridOf(s, table)) addRow(s, table, G.h - 1); for (let G = gridOf(s, table); G.w < at.x + wide; G = gridOf(s, table)) addCol(s, table, G.w - 1)
-    const G = gridOf(s, table); s.edit(rows.flatMap((r, y) => r.map((t, x) => { const q = G.M[at.y + y][at.x + x]; if (!q || q.y !== at.y + y || q.x !== at.x + x) return null; const [a, b] = s.inner(s.node(q.id)) || []; return a === undefined ? null : { start: a, end: b, text: escapeText(t) } })).filter(Boolean)) }, { keep: [table] })) { made(table); say(`${rows.length} × ${wide} cells filled in.`, ['Undo', () => undo()], 5000) }
+    for (let G = gridOf(s, table); G.h < at.y + rows.length; G = gridOf(s, table)) { addRow(s, table, G.h - 1); more = true; const r = gridOf(s, table).R.at(-1); if (/height/.test(attr(s.node(r), 'style') || '')) s.setStyle(s.node(r), { height: null }) } for (let G = gridOf(s, table); G.w < at.x + wide; G = gridOf(s, table)) (addCol(s, table, G.w - 1), (more = true)); evenOut(s, table)
+    const G = gridOf(s, table); s.edit(rows.flatMap((r, y) => r.map((t, x) => { const q = G.M[at.y + y][at.x + x]; if (!q || q.y !== at.y + y || q.x !== at.x + x) { if (t) lost++; return null } const [a, b] = s.inner(s.node(q.id)) || []; return a === undefined ? null : { start: a, end: b, text: escapeText(t) } })).filter(Boolean)) }, { keep: [table] })) { made(table); const many = rows.length * wide; say(many === 1 ? 'One cell filled in.' : `${rows.length} × ${wide} cells filled in.${lost ? ` ${lost} ${lost === 1 ? 'value' : 'values'} fell on joined cells and ${lost === 1 ? 'was' : 'were'} left out.` : ''}`, ['Undo', () => undo()], lost ? 10000 : 5000); await S.fitTable?.(table) }
 }
-on('cells', ({ id, text }) => { const t = [...walk(src().tree)].find((e) => e.tagName === 'table' && [...walk(e)].some((c) => src().id(c) === id)); if (t) fill(id, src().id(t), cells(text.includes('\t') ? text : text.split('\n').map((l) => `"${l.replace(/"/g, '""')}"`).join('\n'))) })
+/* what was copied, as rows: with tabs from a spreadsheet, else one cell for each line */
+export const pastedCells = (t) => { t = t.replace(/\r\n?/g, '\n').replace(/\n+$/, ''); return t.includes('\t') || /(^|\n)"[^"\n]*\n/.test(t) ? cells(t, '\t') : t.split('\n').map((l) => [l.trim()]) }
+on('cells', ({ id, text }) => { const t = [...walk(src().tree)].find((e) => e.tagName === 'table' && [...walk(e)].some((c) => src().id(c) === id)); if (t) fill(id, src().id(t), pastedCells(text)) })
 const pick = (ids) => stopTyping().then(() => S.stage.tell('select', { ids }))
 const button = (i, t, go, o = {}) => el('button.ib', { type: 'button', title: t, 'aria-label': t, onclick: go, ...o }, icon(i))
 /* the cells that are picked, and their columns */

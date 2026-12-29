@@ -1,4 +1,5 @@
 // Posters, flyers and leaflets: one page that is read by itself. The columns are real columns, so parts can be moved between them by hand, and every size of the words follows --base (what reads well at the size of the sheet) and --k (how much there is).
+import { MISSING } from './seek.mjs'
 import { escapeText, attr, walk, kids, isEl, classes, textOf } from './source.mjs'
 const T = 'html[data-forma-shape="tall"]'
 export const FORMS = { columns: 'Poster in columns', finding: 'One large finding', middle: 'Poster with a picture in the middle', bands: 'Poster with summary and conclusion across', rows: 'Poster in rows', side: 'Poster with a side column', wall: 'Wall of pictures', canvas: 'Canvas of named boxes', event: 'Event poster', flyer: 'Flyer', notice: 'Notice', times: 'Timetable', front: 'Front page' }
@@ -190,6 +191,6 @@ Write every word in the language of my request, and give its code as lang.
 What makes it good
 - One thing is far larger than the rest, and it says the point without the rest.
 - Headings are few words. Lists have 2 to 5 short points. No paragraph is longer than 45 words.
-- Numbers, names, dates and sources come only from ${doc ? 'the document and my notes' : 'my notes'}. Where one is missing, write [to fill in].
+- Numbers, names, dates and sources come only from ${doc ? 'the document and my notes' : 'my notes'}. Where one is missing, ${MISSING}. What changes from day to day, such as weather or prices, counts as missing unless it is given.
 - A limit or a doubt in the notes stands on the page.
 `

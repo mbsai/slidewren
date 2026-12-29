@@ -54,11 +54,13 @@ const first = (v) => /^\s*(?:"([^"]+)"|'([^']+)'|([^,]+))/.exec(v)?.slice(1).fin
 const GENERIC = /^(serif|sans-serif|monospace|system-ui|ui-\w+(-\w+)?|cursive|inherit|initial|unset|-apple-system|blinkmacsystemfont)$/i
 /* places that name a font family first */
 export function fontSpots(s, family) {
-  const out = [], same = (v) => first(v).toLowerCase() === family.toLowerCase()
+  const out = [], same = (v) => (family === undefined ? !!first(v) && !/^(var\(|inherit|initial|unset)/i.test(first(v)) : first(v).toLowerCase() === family.toLowerCase())
   for (const r of allRules(s)) if (r.selector) for (const d of declarations(s.text, r.open, r.close)) { if (d.prop === 'font-family' || (d.prop.startsWith('--') && /,|["']/.test(d.value) && /font|serif|mono|sans|type|head|body|display/i.test(d.prop + d.value))) { if (same(d.value)) out.push({ start: d.vstart, end: d.vend, was: d.value }) } else if (d.prop === 'font') { const m = /(?:\d[\w.%]*(?:\s*\/\s*[\w.%()-]+)?|var\([^)]*\)|(?:clamp|min|max|calc)\((?:[^()]|\([^()]*\))*\))\s+((?:["']|[A-Za-z-]).*)$/.exec(d.value); if (m && same(m[1])) out.push({ start: d.vend - m[1].length, end: d.vend, was: m[1] }) } }
   for (const e of walk(s.tree)) { const l = e.sourceCodeLocation, a = (l?.startTag || l)?.attrs?.style; if (!a) continue; const raw = s.text.slice(a.startOffset, a.endOffset), eq = raw.indexOf('=') + 2; for (const d of declarations(s.text, a.startOffset + eq, a.endOffset - 1)) if (d.prop === 'font-family' && same(d.value.replace(/&quot;/g, '"'))) out.push({ start: d.vstart, end: d.vend, was: d.value, attr: true }) }
   return out
 }
+/* every font the deck names first, with the number of places */
+export function families(s) { const m = new Map(); for (const p of fontSpots(s)) { const n = first(p.was.replace(/&quot;/g, '"')); if (n) m.set(n, (m.get(n) || 0) + 1) } return [...m].sort((a, b) => b[1] - a[1]) }
 export const familyOf = (stack) => first(stack)
 export function setFont(s, family, name, face) {
   const at = fontSpots(s, family); if (!at.length) return 0

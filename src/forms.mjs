@@ -6,7 +6,7 @@ const r4 = (v) => Math.round(v * 1e4) / 1e4, num = (v) => (v === undefined || v 
 export const LEAST = 24
 /* the inside of the svg, for an element read through get(name) */
 export function inner(get, w, h) {
-  const kind = get('data-shape'); if (kind) { const to = get('data-fade'); return face(kind, w, h, { adj: num(get('data-adj')), n: num(get('data-points')), weight: num(get('data-weight')) || 0, dash: get('data-dash') || '', line: get('data-line') || '', solid: num(get('data-solid')), fade: to ? { id: get('data-fade-id') || 'fade', to, turn: num(get('data-fade-turn')) ?? 90 } : null }) }
+  const kind = get('data-shape'); if (kind) { const to = get('data-fade'); return face(kind, w, h, { path: get('data-path') || '', adj: num(get('data-adj')), n: num(get('data-points')), weight: num(get('data-weight')) || 0, dash: get('data-dash') || '', line: get('data-line') || '', solid: num(get('data-solid')), fade: to ? { id: get('data-fade-id') || 'fade', to, turn: num(get('data-fade-turn')) ?? 90 } : null, ...(get('data-pic') ? { fit: get('data-pic'), pic: escapeAttr(get('pic') || '') } : {}) }) }
   const o = wishOf(get, { route: 'straight', start: 'none', end: 'none' }), joinedTo = get('data-way'), at = (L) => { const P = []; for (let i = 0; i + 1 < L.length; i += 2) P.push([L[i] * w, L[i + 1] * h]); return P }
   if (joinedTo) { const C = joinedTo[0] === 'C', P = at(joinedTo.replace(/^[CL] /, '').split(' ').map(Number)); return strokes(drawn(C ? { curve: P } : P, { ...o, gap: 2 })) }
   const [p, q] = at((get('data-ends') || '0 0.5 1 0.5').split(' ').map(Number)); return strokes(drawn(plainWay(p, q, o.route, o.bend ?? 40), o))
@@ -20,10 +20,12 @@ export function boxed(p, q, way) {
 }
 export const isLine = (n) => classes(n).includes('fm-line'), isForm = (n) => classes(n).includes('fm-form')
 const pxOf = (n, k) => { const m = new RegExp(`(?:^|;)\\s*${k}\\s*:\\s*([\\d.]+)px`).exec(attr(n, 'style') || ''); return m ? +m[1] : 0 }, svgOf = (n) => (n.tagName === 'svg' ? n : kids(n).find((e) => isEl(e) && e.tagName === 'svg' && classes(e).includes('fm-face')))
+/* a picture that fills a shape stands once in the file, in its outline. data-pic says how it lies there: cover, whole or stretch */
+export const picIn = (t) => /<image[^>]*?\bhref="([^"]+)"/.exec(t)?.[1] || ''
 /* after any change: every shape and line whose outline no longer fits is drawn anew. Gives back how many */
 export function tend(s, root) {
   if (!root || !/fm-(form|line)/.test(s.text)) return 0; const E = [], pads = []
-  for (const n of [root, ...walk(root)]) { if (!isLine(n) && !isForm(n)) continue; const v = svgOf(n); if (!v || !s.inner(v)) continue; const [, , w0, h0] = (attr(v, 'viewbox') || attr(v, 'viewBox') || '0 0 200 100').split(/[\s,]+/).map(Number), w = pxOf(n, 'width') || w0, h = pxOf(n, 'height') || h0, now = inner((k) => attr(n, k), w, h), [a, b] = s.inner(v); if (s.text.slice(a, b) !== now) E.push({ start: a, end: b, text: now }); if (Math.abs(w - w0) > 0.05 || Math.abs(h - h0) > 0.05) { if (isForm(n) && attr(n, 'data-pad') === undefined) pads.push([s.id(n), padOf(attr(n, 'data-shape'), w, h)]); const e = s.attrEdit(v, 'viewBox', `0 0 ${Math.round(w * 10) / 10} ${Math.round(h * 10) / 10}`); if (e) E.push(e) } }
+  for (const n of [root, ...walk(root)]) { if (!isLine(n) && !isForm(n)) continue; const v = svgOf(n); if (!v || !s.inner(v)) continue; const [, , w0, h0] = (attr(v, 'viewbox') || attr(v, 'viewBox') || '0 0 200 100').split(/[\s,]+/).map(Number), w = pxOf(n, 'width') || w0, h = pxOf(n, 'height') || h0, [a, b] = s.inner(v), now = inner((k) => (k === 'pic' ? picIn(s.text.slice(a, b)) : attr(n, k)), w, h); if (s.text.slice(a, b) !== now) E.push({ start: a, end: b, text: now }); if (Math.abs(w - w0) > 0.05 || Math.abs(h - h0) > 0.05) { if (isForm(n) && attr(n, 'data-pad') === undefined) pads.push([s.id(n), padOf(attr(n, 'data-shape'), w, h)]); const e = s.attrEdit(v, 'viewBox', `0 0 ${Math.round(w * 10) / 10} ${Math.round(h * 10) / 10}`); if (e) E.push(e) } }
   if (E.length) s.edit(E); for (const [id, pad] of pads) s.setStyle(s.node(id), { padding: pad }); return E.length
 }
 const FACE = 'position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; z-index: -1; pointer-events: none'

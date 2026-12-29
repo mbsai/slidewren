@@ -1,4 +1,6 @@
 // Asking for what is too big to do by hand. Copy and paste with any chat, or a key: both make the same request and read the answer the same way.
+import { marksOf, remark, unsaid, SAID } from './slides.mjs'
+import { mapsOut, mapsIn, MAPSAID } from './atlas.mjs'
 import { $, el, icon, plural } from './dom.js'
 import * as I from './icons.js'
 import { S, on, fire, say, src, slide, stopTyping } from './app.js'
@@ -9,6 +11,7 @@ import { insert } from './slides.mjs'
 import { find, tokens } from './code.mjs'
 import * as talk from './talk.mjs'
 import { slidesLike } from './bring.mjs'
+import { drawing } from './insert.js'
 import { compare } from './compare.js'
 import { drafted, askKitSlide, askWithin, askWhole } from './kit.mjs'
 import { sizeOf } from './size.mjs'
@@ -73,7 +76,7 @@ async function request(words) {
   if (!text && rec.how === 'new' && free() && ours(s)) text = askKitSlide({ words, titles: S.list.slides.map((x) => x.title || 'No heading'), n: i + 1, look: own(s), pictures: signs, ground: groundOf(s, ids[i]), inside: tidy(said(s.node(ids[i]))).slice(0, 1500), world: worldOf(s), high: sizeOf(s.text) })
   if (!text && rec.how === 'new') text = talk.askNew({ words, more, html: s.html(s.node(ids[i])), css: group(s, await styles(i)), size, n: i + 1, titles: S.list.slides.map((x) => x.title || 'No heading') })
   if (!text && mine) text = askWhole({ words, n, slides: slim(s, ids), fixed: ids.flatMap((id, k) => (plainly(s, id) ? [] : [k + 1])), pictures: signs, world: worldOf(s), high: sizeOf(s.text) })
-  if (!text) text = talk.askDeck({ words, text: talk.light(s).text, n, more }); if (free() && (rec.how === 'slide' || /\b(re-?)?(arrange|align|line (it|them|these|everything) up|tidy)/i.test(words))) text += askArrange(await S.stage.ask('pieces', { i }), i + 1); if (free()) text += await known2(words, rec.how === 'deck' ? s.text : s.html(s.node(ids[i])), rec.how === 'deck'); text += extra(mine) + askViews(V, files.some((f) => f.tag)) + `\n\nOnce more, what I ask: ${words.trim()}\n`; rec.words = words; posed = { text, rec, views: V }; return posed
+  if (!text) text = talk.askDeck({ words, text: talk.light(s).text, n, more }); if (free() && (rec.how === 'slide' || /\b(re-?)?(arrange|align|line (it|them|these|everything) up|tidy)/i.test(words))) text += askArrange(await S.stage.ask('pieces', { i }), i + 1); if (free()) text += await known2(words, rec.how === 'deck' ? s.text : s.html(s.node(ids[i])), rec.how === 'deck'); text += extra(mine) + askViews(V, files.some((f) => f.tag)) + `\n\nOnce more, what I ask: ${words.trim()}\n`; rec.words = words; text = mapsOut(unsaid(text)); if (text.includes('"outline:')) text += MAPSAID; posed = { text, rec, views: V }; return posed
 }
 export async function copyText(t) { try { await navigator.clipboard.writeText(t); return true } catch { const a = el('textarea', { style: { position: 'fixed', opacity: '0' } }); a.value = t; document.body.append(a); a.select(); let ok = false; try { ok = document.execCommand('copy') } catch {} a.remove(); return ok } }
 /* for when a browser will not let a page fill the clipboard */
@@ -174,7 +177,7 @@ async function perform(reply, s) {
   if (secs.length) {
     const L = await lay(await cut(secs.map((o) => kept(o.whole, s, ids[+(o.a.n || o.a.after || 1) - 1])).join('\n'), s, more), s), last = new Map(); more.push(...L.no); const runs = L.runs || secs.map(() => 1); if (runs.length !== secs.length || L.parts.length !== runs.reduce((a, b) => a + b, 0)) throw Error('Slidewren could not read all the slides in this answer. Ask for fewer at once.')
     let from = 0; secs.forEach((o, k) => { const mineOf = L.parts.slice(from, (from += runs[k])), fresh = o.a.after !== undefined, n = +(o.a.n || o.a.after || o.a.slide) || 1, id = ids[n - 1]; if (!T.node(id)) return; const [h, ...rest] = dress({ ...L, parts: mineOf }, T, id, fresh ? 'new' : 'slide').parts, html = T.take(h)
-      if (fresh) { const r = insert(T, at, at.indexOf(last.get(id) || id), html); at = r.ids; last.set(id, r.id); R.did.push(`A new slide after slide ${n}`) } else { const [a, z] = T.range(T.node(id)); T.edit([{ start: a, end: z, text: html, ids: [[0, id]] }]); R.resized.add(id); R.did.push(`Slide ${n} laid out anew`) } for (const more of rest) { const r = insert(T, at, at.indexOf(last.get(id) || id), T.take(more)); at = r.ids; last.set(id, r.id) } if (rest.length) R.did.push(`Its diagram takes ${rest.length + 1} slides, so that it can be read`) }); if (L.css) addCss(T, L.css); supply(T, L.kit)
+      if (fresh) { const r = insert(T, at, at.indexOf(last.get(id) || id), html); at = r.ids; last.set(id, r.id); R.did.push(`A new slide after slide ${n}`) } else { const M = marksOf(T, [id]), [a, z] = T.range(T.node(id)); T.edit([{ start: a, end: z, text: html, ids: [[0, id]] }]); remark(T, M); R.resized.add(id); R.did.push(`Slide ${n} laid out anew`) } for (const more of rest) { const r = insert(T, at, at.indexOf(last.get(id) || id), T.take(more)); at = r.ids; last.set(id, r.id) } if (rest.length) R.did.push(`Its diagram takes ${rest.length + 1} slides, so that it can be read`) }); if (L.css) addCss(T, L.css); supply(T, L.kit)
   }
   if (/\bdata-(turns?|step)=/.test(T.text) && own(s)) supply(T, null); if (mine) { const E = await eased(T, R.resized); if (E.length) R.did.push(`On slide${E.length > 1 ? 's' : ''} ${E.join(', ')} the words take the largest size that fits`) }
   if (!R.did.length) throw Error([...R.no, ...more].join(' ') || 'Nothing in this answer could be done.')
@@ -183,7 +186,7 @@ async function perform(reply, s) {
 /* reads an answer and shows what it would change */
 export async function take(reply, { anyway = false } = {}) {
   await stopTyping()
-  trouble = null; told = ''; last = reply; const s = src(), no = []; if (!reply.trim()) return
+  trouble = null; told = ''; const s = src(), no = []; last = reply; reply = mapsIn(reply, s.text); if (!reply.trim()) return
   try {
     /* an answer in words, to a question */
     if (!/<\/?[a-z][\w-]*[\s/>]|<{5,9}/i.test(reply)) { told = reply.trim().slice(0, 4000); paste.value = ''; return draw() }
@@ -192,7 +195,8 @@ export async function take(reply, { anyway = false } = {}) {
     const kit = !jobs && drafted(reply) && free() && ours(s), to0 = kit && asked(), ans = jobs ? {} : kit ? await lay(await cut(kept(reply, s, to0.how === 'slide' && to0.ids[to0.at]), s, no), s) : talk.read(await drawn(await cut(reply, s, no)), [s.text, ...(S.deck.sent || []).map((x) => x.text)].join('\n'), anyway); if (ans.whole) ans.whole = talk.heavy(ans.whole, talk.light(open(S.deck.first)).code.concat())
     if (!jobs && drafted(reply) && !kit) throw Error('This answer is a slide in simple tags, which only fits a deck that Slidewren drafted. Ask the AI for the slide as HTML.')
     const fits = new Map(), key = (a) => a.how + a.ids[a.at], where = (a) => (a.how === 'new' ? a.at + 1 : a.at)
-    const make = (to) => { const a = made(to); if (a?.T) S.dye?.(a.T); return a }, made = (to) => { if (jobs) return jobs; const a = kit && !to ? asked() : aim(ans, reply, to); if (ans.whole) a.B.take(''); const { T, missed } = talk.theirs(kit ? dress(ans, a.B, a.ids[a.at], a.how) : { ...ans }, a.B, a.ids, a.at, a.how, a.spans); if (!ans.whole) supply(T, ans.kit); if (a.one !== false && fits.get(key(a))) resize(T, where(a), fits.get(key(a))); return { ...a, T, missed, one: a.how === 'slide' || a.how === 'new' } }
+    const look = await S.stage.ask('look'), make = (to) => { const a = made(to); if (a?.T) S.dye?.(a.T); return a }, made = (to) => { if (jobs) return jobs; const a = kit && !to ? asked() : aim(ans, reply, to); if (ans.whole) a.B.take(''); const M = marksOf(a.B, a.how === 'slide' ? [a.ids[a.at]] : a.ids, a.how === 'slide' ? undefined : [SAID]); for (const [id, L] of M) if (L.some(([k]) => k === SAID)) a.B.setAttr(a.B.node(id), SAID, null)
+      const { T, missed } = talk.theirs(kit ? dress(ans, a.B, a.ids[a.at], a.how) : { ...ans }, a.B, a.ids, a.at, a.how, a.spans); if (a.how === 'slide' || a.how === 'new') talk.paint(T, a.B, (d, size) => { try { return drawing(d, look, ...size) } catch { return '' } }); if (!ans.whole) supply(T, ans.kit); if (a.one !== false && fits.get(key(a))) resize(T, where(a), fits.get(key(a))); remark(T, M); return { ...a, T, missed, one: a.how === 'slide' || a.how === 'new' } }
     if (!jobs && ans.parts) { const f = make(); if (f.one && madeHere(f.T)) { const z = await fitted(f.T, where(f)); if (z) fits.set(key(f), z) } }
     if (kit) no.push(...ans.no); if (no.length) say(no.join(' '), null, 9000)
     /* the AI looked and found nothing to do */

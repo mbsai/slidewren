@@ -6,6 +6,7 @@ import { recolour, schemeOf, SCHEMES, nowOf } from './schemes.mjs'
 import { brandOf } from './brand.mjs'
 import * as sl from './slides.mjs'
 import { arrange } from './arrange.mjs'
+import { MISSING } from './seek.mjs'
 export const ORDERS = /<do\b[^>]*>[\s\S]*?(?:<\/do\s*>|$)/i
 /* what the AI is told */
 export const askOrders = ({ fonts = [], kit, n }) => `Jobs for several slides or the whole deck
@@ -17,7 +18,7 @@ If what I ask is one of these jobs, do not write HTML. Answer only with <do> and
 <numbers show="yes" slides="all but 1"/>   slide numbers. show="no" hides them. size="22px" is possible
 <foot slides="all but 1">words at the foot of the slides, such as a name, an event or a date</foot>
 <scheme name="ocean"/>   the colours of the whole deck: ${Object.entries(SCHEMES).map(([k, x]) => `${k} (${x.name})`).join(', ')}, or one colour such as #0a5c4a
-<turn kind="push" speed="normal" slides="all"/>   how slides change: ${Object.keys(TURNS).filter((k) => k !== 'own').map((k) => (TURNS[k].toLowerCase() === k ? k : `${k} (${TURNS[k].toLowerCase()})`)).join(', ')}. speed: quick, normal, slow
+<turn kind="push" speed="normal" slides="all"/>   how slides change: ${Object.keys(TURNS).filter((k) => !/^(own|tour|atlas)$/.test(k)).map((k) => (TURNS[k].toLowerCase() === k ? k : `${k} (${TURNS[k].toLowerCase()})`)).join(', ')}. speed: quick, normal, slow
 <steps slides="2-4" how="rise" of="points" start="click" time="0.6" wait="0" by="word"/>   things come one after another. Only slides and how are needed. how: ${Object.keys(WAYS).join(', ')}, or none to show all at once. of: points (lists and cards), title, pictures or all. start: click, after (each by itself when the one before is done), with (together) or open (by themselves when the slide opens). time and wait: seconds. by: word or letter, for text that is to appear bit by bit
 <replace old="exact words" new="other words" slides="all"/>   the same words changed everywhere
 <notes slide="3">what the speaker says on this slide</notes>
@@ -30,6 +31,7 @@ If what I ask is one of these jobs, do not write HTML. Answer only with <do> and
 </do>
 - slides: all, or numbers such as 2-4,7, or all but 1. There are ${n} slides, numbered as they are now. If I name a part of the talk, work out its numbers from the headings.
 - Do what I ask and nothing more. Never write a slide anew for a job that has its own line.
+- A figure, a name or a drawing that is needed and that neither I nor the deck give: never guess it, ${MISSING}. Slidewren looks it up with me.
 - If I only ask a question, answer it in plain words, with no tags, in at most 150 words.`
 
 export function which(t, n) {

@@ -26,6 +26,11 @@ export function addCol(s, table, x, after = true) {
   for (let y = 0; y < G.h; y++) { const l = G.M[y][k - 1], r = G.M[y][k]; if (l && l === r) { over.add(l); continue } const q = G.M[y][x] || G.M[y].at(-1); if (!q) continue; const p = slot(s, G, y, k); E.push({ start: p, end: p, text: hollow(s, q) }) }
   const grown = [...over].map((q) => [q.id, q.cs + 1]); s.edit(E); for (const [id, v] of grown) span(s, id, 'colspan', v)
 }
+/* widths in percent come to a hundred again after a column was added or taken away */
+export function evenOut(s, table) {
+  const G = gridOf(s, table), L = G.C.map((q) => [q, /(?:^|;)\s*width:\s*([\d.]+)%/.exec(attr(s.node(q.id), 'style') || '')?.[1]]).filter(([, w]) => w); if (!L.length) return; const at = new Map(); for (const [q, w] of L) if (q.cs === 1) at.set(q.x, Math.max(at.get(q.x) || 0, +w)); if (at.size < G.w && !(at.size && G.w > 1)) return
+  const sum = [...at.values()].reduce((a, b) => a + b, 0), full = at.size === G.w; if (full ? Math.abs(sum - 100) < 1 : sum < 100) return; const f = (full ? 100 : (100 * at.size) / G.w) / sum; for (const [q, w] of L) s.setStyle(s.node(q.id), { width: Math.round(w * f * 100) / 100 + '%' })
+}
 export function dropRow(s, table, y) {
   const G = gridOf(s, table); if (G.h < 2) return false; const seen = new Set(G.M[y].filter(Boolean)), less = [...seen].filter((q) => q.y < y).map((q) => [q.id, q.rs - 1]), down = [...seen].filter((q) => q.y === y && q.rs > 1), r = s.node(G.R[y]), a = s.range(r)[0], gap = gapOf(s, r), E = []
   for (const q of down) { const p = slot(s, G, y + 1, q.x), [u, v] = [s.range(s.node(q.id))[0], endOf(s, s.node(q.id))]; E.push({ start: p, end: p, text: s.text.slice(u, v).replace(/\srowspan\s*=\s*("[^"]*"|'[^']*'|\d+)/i, q.rs > 2 ? ` rowspan="${q.rs - 1}"` : '') }) }

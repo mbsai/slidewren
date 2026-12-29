@@ -1,5 +1,5 @@
 """Shared by the browser tests: opens Slidewren (once called Forma) the way a person would, from the file, with the network cut off unless asked."""
-import sys,pathlib,json,time
+import sys,pathlib,json,time,re
 HERE=pathlib.Path(__file__).parent;ROOT=HERE.parent.parent;FORMA=HERE.parent/'Slidewren.html'
 from browser import launch
 from playwright.sync_api import sync_playwright
@@ -8,11 +8,30 @@ DECKS={**{p.stem:p for p in sorted((HERE/'decks').glob('*.html'))},**BENCH}
 # A group of tools that has no room is folded into a button with its name. A person clicks that button first, and so do the tests: before they use a tool in a folded group, they open it.
 from playwright.sync_api import Page,Locator
 _IN="e=>{const s=e.closest&&e.closest('#panel>section.folded:not(.out)');return !!s&&!e.closest('.fold')}"
+# Each tab has its own tools. A person goes to the tab first, and so do the tests: to the one that holds what they want to use.
+def _tab(L):
+    t=L.evaluate("e=>{const a=e.closest&&e.closest('#panel>.away');if(a)return a.dataset.at;const p=e.closest&&e.closest('#add');return p&&p.hidden?'insert':''}",timeout=2000)
+    if t:L.page.locator(f'#tabs [data-t={t}]').click(timeout=3000);L.page.wait_for_timeout(60)
+    if L.evaluate("e=>!!(e.closest&&e.closest('#add>section.folded'))&&!e.closest('.fold')",timeout=2000):L.evaluate("e=>e.closest('section').classList.remove('folded')")
+_OWN=re.compile(r'#panel|data-opens|#(convert|step|starts|takes|waits|bytext|onebyone|alike|live|fly|turn|wait|morphcopy|brandbox)\b|\.(looks|schemes|convert)\b|aria-label=\\?"(Colours|Look|Colour|Arrangement)')
+def _seek(L,any=False):
+    g=L.page
+    if not(any or _OWN.search(str(L))) or not g.evaluate("()=>!!window.Forma?.S.deck&&document.body.classList.contains('open')&&!document.querySelector('dialog[open]')&&!!document.querySelector('#tabs')"):return
+    was=g.evaluate("document.querySelector('#tabs [aria-selected=true]')?.dataset.t");L_=['edit'] if g.evaluate("!!Forma.S.typing") else ['edit','design','turns']
+    for t in L_:
+        if t==was:continue
+        g.evaluate("t=>document.querySelector(`#tabs [data-t=${t}]`)?.click()",t);g.wait_for_timeout(110)
+        if L.count():return
+    if was:g.evaluate("t=>document.querySelector(`#tabs [data-t=${t}]`)?.click()",was);g.wait_for_timeout(60)
 def _open(L):
     # the row is drawn anew a moment after something is picked, so look twice
     try:
+        if not L.count():_seek(L)
         if not L.count():return
         L=L.first
+        _tab(L)
+        shut=L.evaluate("e=>e.closest&&e.closest('.chartbox .page[hidden]')?.id||''",timeout=2000)
+        if shut:L.page.locator('#ct-'+shut[3:]).click(timeout=3000);return
         if not L.evaluate("e=>!!(e.closest&&e.closest('#panel'))",timeout=2000):return
         for _ in range(4):
             if L.evaluate(_IN,timeout=2000):L.locator('xpath=ancestor::section[1]').locator('.fold').first.click(timeout=3000)
@@ -23,13 +42,20 @@ def _do(L,act,k):
     # nothing was done when it ran out of time, so if the group has folded in the meantime it is opened again
     for _ in range(3):
         _open(L)
+        # a gallery stands open as soon as its group does
+        try:
+            if 'data-opens' in str(L) and L.count() and L.first.evaluate("e=>!!e.closest('#panel .out')"):return
+        except Exception:pass
         if 'timeout' in k:break
         try:return act(timeout=2500)
         except Exception as e:
             try:again='Timeout' in str(e) and L.count() and L.first.evaluate(_IN,timeout=1000)
             except Exception:again=False
             if not again:
-                if 'Timeout' in str(e):break
+                if 'Timeout' in str(e):
+                    try:_seek(L,True)
+                    except Exception:pass
+                    break
                 raise
     return act()
 def _wrap():
@@ -41,17 +67,27 @@ def _wrap():
             def loc(s,*a,_f=getattr(Locator,n),**k):return _do(s,lambda **t:_f(s,*a,**{**k,**t}),k)
             setattr(Locator,n,loc)
     # what the tools offer counts as offered, folded or not
-    ALL="(f)=>{const F=[...document.querySelectorAll('#panel>section.folded')];F.forEach(s=>s.classList.remove('folded'));try{return f()}finally{F.forEach(s=>s.classList.add('folded'))}}"
+    ALL="(f)=>{const F=[...document.querySelectorAll('#panel>section.folded')],A=[...document.querySelectorAll('#panel>.away')];F.forEach(s=>s.classList.remove('folded'));A.forEach(s=>s.classList.remove('away'));try{return f()}finally{F.forEach(s=>s.classList.add('folded'));A.forEach(s=>s.classList.add('away'))}}"
     _text,_vis,_wait,_lvis=Page.inner_text,Page.is_visible,Page.wait_for_selector,Locator.is_visible
     def text(s,sel,**k):return s.evaluate("()=>("+ALL+")(()=>document.querySelector('#panel').innerText)") if sel=='#panel' else _text(s,sel,**k)
     def vis(s,sel,**k):
         _open(s.locator(sel));return _vis(s,sel,**k)
     def wait(s,sel,**k):
-        if sel.startswith('#panel') and k.get('state','visible')=='visible':_wait(s,sel,**{**k,'state':'attached'});_open(s.locator(sel))
+        if _OWN.search(sel) and k.get('state','visible')=='visible':
+            for _ in range(8):
+                if s.locator(sel).count():break
+                s.wait_for_timeout(120)
+            else:_seek(s.locator(sel))
+            _wait(s,sel,**{**k,'state':'attached'});_open(s.locator(sel))
         return _wait(s,sel,**k)
     def lvis(s,**k):_open(s);return _lvis(s,**k)
     Page.inner_text,Page.is_visible,Page.wait_for_selector,Locator.is_visible=text,vis,wait,lvis
 _wrap()
+def more(g,name):
+    "put something in from the Insert tab; the blocks of text are in a list of their own"
+    name=name.replace('…','');q=g.locator(f'#add [data-more^="{name}"]')
+    if q.count():return q.first.click()
+    g.click('#add [data-more="Text blocks"]');g.locator(f'.menu button:has-text("{name}")').first.click()
 def tab(g,name):
     """the row of tools above the slide: edit, design or turns"""
     if g.get_attribute(f'#tabs [data-t={name}]','aria-selected')!='true':g.click(f'#tabs [data-t={name}]')
@@ -59,7 +95,7 @@ class Forma:
     def __init__(s,b,offline=True,size=(1440,900)):
         s.c=b.new_context(viewport={'width':size[0],'height':size[1]},accept_downloads=True,offline=offline and b.browser_type.name=='chromium');s.g=s.c.new_page();s.g.set_default_timeout(12000);s.errs=[]
         s.g.add_init_script("if(window===top){window.formaTest=true}")
-        s.g.on('pageerror',lambda e:s.errs.append(str(e)[:300]));s.g.on('console',lambda m:m.type=='error' and 'forma' in m.text.lower() and s.errs.append(m.text[:300]))
+        s.g.on('pageerror',lambda e:s.errs.append((str(e)+' '+(getattr(e,'stack','') or ''))[:700]));s.g.on('console',lambda m:m.type=='error' and 'forma' in m.text.lower() and s.errs.append(m.text[:300]))
         s.net=[];s.g.on('request',lambda r:r.url.startswith('http') and s.net.append(r.url))
         if offline:s.c.route('http://**/*',lambda r:r.abort());s.c.route('https://**/*',lambda r:r.abort())
         s.g.goto(FORMA.as_uri())

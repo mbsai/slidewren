@@ -74,7 +74,7 @@ export function grounds(kinds, asked, L, beat = 'a') { const Z = BEATS[beat] || 
 const plain = (t) => t.replace(/<[^>]+>/g, '').trim(), count = (t) => plain(t).split(/\s+/).filter(Boolean).length
 /* "Name: what it is", "Name – what it is", or a bold beginning */
 export function parted(li) {
-  const m = /^<(b|strong)>([\s\S]{2,60}?)<\/\1>\s*[:.–—-]?\s*([\s\S]+)$/.exec(li) || /^()([^:.!?<>]{2,46}?)(?::\s+|\s+[–—]\s+|\s+-\s+)([\s\S]+)$/.exec(li); return m && count(m[3]) >= 1 && count(m[2]) <= 6 ? { h: m[2].replace(/:$/, '').trim(), p: m[3].trim().replace(/^./, (c) => c.toUpperCase()) } : null
+  const m = /^<(b|strong)>([\s\S]{2,60}?)<\/\1>\s*[:.–—-]?\s*([\s\S]+)$/.exec(li) || /^()([^:.!?<>]{2,46}?)(?::\s+|\s+[–—]\s+|\s+-\s+)([\s\S]+)$/.exec(li); if (m && /\[[^\]]*$/.test(m[2])) return null; return m && count(m[3]) >= 1 && count(m[2]) <= 6 ? { h: m[2].replace(/:$/, '').trim(), p: m[3].trim().replace(/^./, (c) => c.toUpperCase()) } : null
 }
 const WHEN = /^((?:(?:in|by|since|from|until|before|after)\s+)?(?:(?:early|late|mid)[ -]?)?(?:(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+)?(?:1[5-9]|20)\d\d(?:s|[–-]\d{2,4})?|q[1-4](?:\s+20\d\d)?|(?:week|day|month|year|phase|stage)\s+\d+|(?:mon|tues|wednes|thurs|fri|satur|sun)day)\b[\s:,–—-]*(.+)$/i
 const MUCH = /^((?:about|over|nearly|under|up to)?\s*[£$€¥₹+−-]?\s?\d[\d.,]*(?:\s?(?:%|x|k|m|bn|million|billion|°c|kg|km|per cent|percent))?)\s+(?!(?:in|of|out|to|or|and|by|times)\b)(.{4,})$/i

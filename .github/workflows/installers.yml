@@ -3,7 +3,7 @@ name: Try the installers
 on:
   workflow_dispatch:
     inputs:
-      tag: { description: Release, required: true, default: v1.1.0 }
+      tag: { description: Release, required: true, default: v1.2.0 }
       mac: { description: Mac to use (the app needs an Apple chip), type: choice, options: [macos-15, macos-26], default: macos-15 }
 permissions:
   contents: write # a release that is still a draft can only be read with this

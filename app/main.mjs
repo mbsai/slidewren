@@ -129,7 +129,7 @@ const menu = () => Menu.setApplicationMenu(Menu.buildFromTemplate([
   ...(Mac ? [{ role: 'appMenu' }] : []), { label: 'File', submenu: [
     does('New deck', 'new', 'CmdOrCtrl+N'), does('Open…', 'open', 'CmdOrCtrl+O'), does('Recent', 'recent', 'CmdOrCtrl+Shift+O'), { type: 'separator' }, does('Save', 'save', 'CmdOrCtrl+S', true), does('Save as…', 'saveas', 'CmdOrCtrl+Shift+S', true), { type: 'separator' },
     does('Save as PDF…', 'pdf'), does('Print…', 'print', 'CmdOrCtrl+P', true), { type: 'separator' }, { role: Mac ? 'close' : 'quit' }] }, { role: 'editMenu' },
-  { label: 'View', submenu: [{ role: 'resetZoom' }, { role: 'zoomIn' }, { role: 'zoomOut' }, { type: 'separator' }, { role: 'togglefullscreen' }] }, { role: 'windowMenu' }, { role: 'help', submenu: [does('Keyboard shortcuts', 'keys'), { type: 'separator' }, does('Report a problem…', 'report'), does('Send feedback…', 'idea'), does('Check for updates…', 'updates')] },
+  { label: 'View', submenu: [does('Present', 'present', 'F5', true), { type: 'separator' }, { role: 'resetZoom', registerAccelerator: Mac }, { role: 'zoomIn', registerAccelerator: Mac }, { role: 'zoomOut', registerAccelerator: Mac }, { type: 'separator' }, { role: 'togglefullscreen' }] }, Mac ? { role: 'windowMenu' } : { label: 'Window', submenu: [{ role: 'minimize', registerAccelerator: false }, { role: 'close' }] }, { role: 'help', submenu: [does('Keyboard shortcuts', 'keys'), { type: 'separator' }, does('Report a problem…', 'report'), does('Send feedback…', 'idea'), does('Check for updates…', 'updates')] },
 ]))
 
 app.setName('Slidewren')

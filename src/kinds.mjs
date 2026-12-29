@@ -118,5 +118,5 @@ funnel: many who become fewer. <h2/> and 3 to 6 of <item><big>12,400</big><h3>st
 circles: what two or three things share. <h2/>, 2 or 3 of <item><h3/><p/></item> and <both>what they share, up to 5 words</both>
 tiles: a summary at one look, 3 to 7 tiles of mixed size. <h2/> and <item size="large"><big>84%</big><p/></item>, others with an <icon/>, an <h3/>, a picture of mine or a <big/>. Each tile holds one thing in up to 12 words
 split: half the slide is a photo of mine or a drawing, to the edges. <h2/><p/> and <art/> or <img src="forma:picture-1" alt=""/>. side="left" puts the picture at the left
-overview: the whole talk on one slide. The camera flies into a field and comes back out. <h2/> and 3 to 8 of <item to="4"><h3>topic</h3><p>up to 8 words</p><art/></item>. to: the number of the slide where that topic begins. Give this slide and the slides that begin a topic turn="travel"
+overview: the whole talk on one slide. The camera flies into a field and comes back out. <h2/> and 3 to 8 of <item to="4"><h3>topic</h3><p>up to 8 words</p><art/></item>. to: the number of the slide where that topic begins. Give this slide and the slides that begin a topic turn="travel". way="straight" lets the camera go from topic to topic directly, way="arc" in a low arc, without it out to the whole overview and in again
 `

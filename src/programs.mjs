@@ -7,6 +7,7 @@ import { constants } from 'node:fs'
 import { homedir, tmpdir } from 'node:os'
 import path from 'node:path'
 import { EFFORTS } from './service.mjs'
+import { SEEKBRIEF, seekText, heard } from './seek.mjs'
 
 const KIND = {
   claudecode: { bin: 'claude', name: 'Claude Code', login: 'claude' },
@@ -122,3 +123,24 @@ export async function write(k, { model, text, effort, pictures }, signal, more, 
 }
 /* Antigravity names a model together with its effort */
 async function usual(p, model, cwd, signal) { const t = (await start(p, ['models'], { cwd, signal, wait: 40000 })).out.split('\n').map((l) => l.split('\t')[0].trim()); return t.includes(model) ? model : [`${model}-medium`, ...t.filter((x) => x.startsWith(model + '-'))].find((x) => t.includes(x)) || model }
+
+/* ---------- one question looked up on the web ---------- */
+/* the only thing the program may do here is search: no files, no commands, no opening of pages */
+export async function seek(k, { model, kind, q, topic, effort }, signal, step) {
+  if (k === 'antigravity') throw Error('Antigravity cannot be limited to searching, so Slidewren does not let it look things up. Choose Claude Code, Codex or a service with a key.')
+  if (!/^[\w.:[\]-]+$/.test(model || '') || model.startsWith('-')) throw Error('Choose a model.'); const p = await find(k), hard = Object.hasOwn(EFFORTS, effort || '') && !/^(none|minimal)$/.test(effort) ? effort : '', text = seekText(kind, q, topic).replace(/@(?=["'~/\\.])/g, '@ '), pages = []; let all = '', fail = '', end = false
+  const r = await apart(async (cwd) => {
+    if (k === 'claudecode') {
+      const A = CLAUDE.map((x, i) => (CLAUDE[i - 1] === '--tools' ? 'WebSearch' : x === BRIEF ? SEEKBRIEF : x)); return start(p, [...A, '--allowedTools', 'WebSearch', '--model', model, ...(hard ? ['--effort', hard] : [])], { cwd, signal, wait: 0, put: JSON.stringify({ type: 'user', message: { role: 'user', content: [{ type: 'text', text }] } }) + '\n', line: (l) => {
+        const j = json(l), C = Array.isArray(j?.message?.content) ? j.message.content : []; if (j?.type === 'assistant') { for (const c of C) if (c.type === 'tool_use' && c.input?.query) step(c.input.query) }
+        else if (j?.type === 'user') { for (const c of C) if (c.type === 'tool_result') { const t = typeof c.content === 'string' ? c.content : (c.content || []).map((x) => x.text || '').join('\n'); for (const m of t.matchAll(/^Links: (\[.*\])\s*$/gm)) pages.push(...(json(m[1]) || []).filter((x) => x?.url)) } }
+        else if (j?.type === 'result') { if (j.is_error || j.subtype !== 'success') fail = j.result || (j.errors || []).join(' ') || j.subtype; else { end = true; all = j.result || '' } }
+      } })
+    }
+    const has = new Set((await start(p, ['features', 'list'], { cwd, signal })).out.split('\n').filter((l) => /\btrue\s*$/.test(l) && !/\bremoved\b/.test(l)).map((l) => l.trim().split(/\s/)[0]))
+    return start(p, ['exec', '--json', '--ephemeral', '--ignore-user-config', '--ignore-rules', '--skip-git-repo-check', '-s', 'read-only', '-c', 'approval_policy="never"', '-c', 'web_search="live"', '-c', 'project_doc_max_bytes=0', ...(hard ? ['-c', `model_reasoning_effort="${hard}"`] : []), ...OFF.filter((f) => has.has(f) && f !== 'code_mode_host') /* its search is called from there; tried: that place reads no files, writes none and reaches no address by itself */.flatMap((f) => ['--disable', f]), ...(model === 'default' ? [] : ['-m', model]), '-C', cwd, '-'], { cwd, signal, wait: 0, put: `${SEEKBRIEF}\n\n${text}`, line: (l) => {
+      const j = json(l), i = j?.item; if (i?.type === 'web_search' && j.type === 'item.completed') { if (i.query) step(i.query); pages.push(...(i.results || []).filter((x) => x?.url)) } else if (j?.type === 'item.completed' && i?.type === 'agent_message') { if (i.phase !== 'commentary') all = i.text || '' } else if (j?.type === 'turn.completed') end = true; else if (j?.type === 'turn.failed' || j?.type === 'error') fail = j.error?.message || j.message || 'failed'
+    } })
+  })
+  if (end) fail = ''; if (fail || !end) throw trouble(k, fail || r.err); return heard(kind, all, pages)
+}

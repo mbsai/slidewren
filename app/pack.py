@@ -15,7 +15,7 @@ def insides(to):
     "the page, the part behind it, the licences. Tests and sources of the page stay out"
     A=to/'app';(A/'app/icons').mkdir(parents=True);(A/'src').mkdir();shutil.copy(ROOT/'Slidewren.html',A);shutil.copy(H/'main.mjs',A/'app')
     for f in('slidewren.png','slidewren.ico'):shutil.copy(H/'icons'/f,A/'app/icons')
-    todo=['host','parser','programs','service','update','fetched'];done=set()
+    todo=['host','parser','programs','service','onefile','update','fetched'];done=set()
     while todo:
         n=todo.pop()
         if n in done:continue

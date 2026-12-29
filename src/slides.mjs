@@ -29,7 +29,7 @@ export function counted(s, ids) {
 }
 const two = (v, pad) => (pad ? String(v).padStart(pad, '0') : String(v))
 /* a link to slide 4 still goes to that slide when it has another number */
-function relink(s, ids, old) { if (!old) return; const E = []; for (const n of walk(s.tree)) { if (n.tagName !== 'a') continue; const m = /^#(\/?)(\d+)$/.exec(attr(n, 'href') || ''); if (!m) continue; const k = +m[2] - (m[1] ? 0 : 1), to = ids.indexOf(old[k]); if (to >= 0 && to !== k) E.push(s.attrEdit(n, 'href', '#' + m[1] + (to + (m[1] ? 0 : 1)))) } if (E.length) s.edit(E) }
+function relink(s, ids, old) { if (!old) return; const E = []; for (const n of walk(s.tree)) { const key = n.tagName === 'a' ? 'href' : 'data-lead', m = /^#(\/?)(\d+)$/.exec(attr(n, key) || ''); if (!m) continue; const k = +m[2] - (m[1] ? 0 : 1), to = ids.indexOf(old[k]); if (to >= 0 && to !== k) E.push(s.attrEdit(n, key, '#' + m[1] + (to + (m[1] ? 0 : 1)))) } if (E.length) s.edit(E) }
 export function recount(s, ids, was) {
   relink(s, ids, was.ids)
   const N = ids.length, edits = [], olds = was.totals || [was.n]; const put = (e) => e && edits.push(e)
@@ -44,22 +44,32 @@ export function recount(s, ids, was) {
   if (edits.length) s.edit(edits)
 }
 
-/* order: the old positions in their new order, e.g. [1, 0, 2] */
-export function reorder(s, ids, order) {
-  const was = counted(s, ids), slots = ids.map((id) => piece(s, s.node(id))), text = slots.map(([a, b]) => s.text.slice(a, b)), keep = slots.map(([a, b]) => idsIn(s, a, b))
-  s.edit(order.map((from, to) => (from === to ? null : { start: slots[to][0], end: slots[to][1], text: text[from], ids: keep[from] })).filter(Boolean)); const now = order.map((i) => ids[i]); recount(s, now, was); return now
+/* sections: the first slide of each says its name. of: for every slide the number of its section, or -1 */
+export const PART = 'data-forma-part'
+export function parts(s, ids) { const of = [], names = []; for (const id of ids) { const v = attr(s.node(id) || {}, PART); if (v !== undefined) names.push(v); of.push(names.length - 1) } return { of, names } }
+export function setParts(s, ids, { of, names }) { let was = -1; ids.forEach((id, i) => { const v = of[i] >= 0 && of[i] !== was ? names[of[i]] : null; was = of[i]; if ((attr(s.node(id), PART) ?? null) !== v) s.setAttr(s.node(id), PART, v) }) }
+/* what is moved belongs to the section it lands in. Between two sections it keeps its own if that is one of them, and a whole section stays one. below: it was let go under the heading of the next one */
+function resettle({ of, names }, order, moved, below) {
+  const now = order.map((i) => of[i]), at = order.map((x, p) => (moved.includes(x) ? p : -1)).filter((p) => p >= 0), a = at[0], b = at.at(-1), prev = now[a - 1], next = now[b + 1], own = new Set(at.map((p) => now[p])), whole = [...own].every((k) => of.every((x, i) => x !== k || moved.includes(i)))
+  if (prev !== next && (whole || (own.size === 1 && !below && (own.has(prev) || own.has(next))))) return { of: now, names }
+  const to = below ? (next ?? prev) : (prev ?? next); if (to !== undefined) for (const p of at) now[p] = to; return { of: now, names }
+}
+/* order: the old positions in their new order, e.g. [1, 0, 2]. moved: which of them somebody took to another place */
+export function reorder(s, ids, order, { moved = null, below = false } = {}) {
+  const P = moved?.length ? parts(s, ids) : null, was = counted(s, ids), slots = ids.map((id) => piece(s, s.node(id))), text = slots.map(([a, b]) => s.text.slice(a, b)), keep = slots.map(([a, b]) => idsIn(s, a, b))
+  s.edit(order.map((from, to) => (from === to ? null : { start: slots[to][0], end: slots[to][1], text: text[from], ids: keep[from] })).filter(Boolean)); const now = order.map((i) => ids[i]); recount(s, now, was); if (P?.names.length) setParts(s, now, resettle(P, order, moved, below)); return now
 }
 export function remove(s, ids, i) {
-  if (ids.length < 2) throw Error('A deck needs at least one slide.'); const was = counted(s, ids), n = s.node(ids[i]), [a, b] = piece(s, n), row = up(s, n), alone = row && row.tagName === 'section' && kids(row).filter(isEl).length === 1 ? s.range(row) : null
+  if (ids.length < 2) throw Error('A deck needs at least one slide.'); const P = parts(s, ids), was = counted(s, ids), n = s.node(ids[i]), [a, b] = piece(s, n), row = up(s, n), alone = row && row.tagName === 'section' && kids(row).filter(isEl).length === 1 ? s.range(row) : null
   s.edit([{ start: alone ? alone[0] : a, end: alone ? alone[1] : b, text: '' }]); for (const d of was.dots) { const x = s.node(d.ids[i]); if (x) { const [p, q] = piece(s, x); s.edit([{ start: p, end: q, text: '' }]) } d.ids.splice(i, 1) }
-  const now = ids.filter((_, k) => k !== i); recount(s, now, was); return now
+  const now = ids.filter((_, k) => k !== i); recount(s, now, was); if (P.names.length) setParts(s, now, { of: P.of.filter((_, k) => k !== i), names: P.names }); return now
 }
 /* puts a slide after another. html: the new slide, without the space in front */
 export function insert(s, ids, i, html) {
   const was = counted(s, ids), n = s.node(ids[i]), [a, b] = piece(s, n), gap = s.text.slice(a, s.range(n)[0]).replace(/<!--[\s\S]*?-->\s*/g, ''); s.edit([{ start: b, end: b, text: (gap || '\n') + html }])
   const at = b + (gap || '\n').length, node = [...walk(s.tree)].find((e) => e.sourceCodeLocation?.startTag?.startOffset === at), id = s.id(node)
   for (const d of was.dots) { const x = s.node(d.ids[i]); if (!x) continue; const [p, q] = piece(s, x), t = s.text.slice(p, q), lead = s.range(x)[0] - p; s.edit([{ start: q, end: q, text: t.replace(/\s+id\s*=\s*("[^"]*"|'[^']*')/g, '') }]); d.ids.splice(i + 1, 0, s.id([...walk(s.tree)].find((e) => e.sourceCodeLocation?.startTag?.startOffset === q + lead))) }
-  const now = [...ids.slice(0, i + 1), id, ...ids.slice(i + 1)]; recount(s, now, was); return { ids: now, id }
+  const now = [...ids.slice(0, i + 1), id, ...ids.slice(i + 1)]; recount(s, now, was); if (attr(s.node(id), PART) !== undefined) s.setAttr(s.node(id), PART, null); return { ids: now, id }
 }
 /* a copy whose names do not clash with the first one */
 export function copyOf(s, ids, i) {
@@ -75,7 +85,7 @@ export function copyOf(s, ids, i) {
   const code = rest, live = names.filter((x) => new RegExp(`["'\`#]${x.replace(/[^\w-]/g, '\\$&')}(?![\\w-])`).test(code) && !(series && x === attr(n, 'id')))
   return { html, css, live }
 }
-export function duplicate(s, ids, i) { const was = counted(s, ids), c = copyOf(s, ids, i); if (c.css.length) s.edit(c.css); let html = c.html; for (const x of was.lead) html = html.replace(/^(<[^>]*\sclass\s*=\s*["']?)([^"'>]*)/, (_, a, b) => a + b.split(/\s+/).filter((y) => y !== x).join(' ')); return { ...insert(s, ids, i, html), live: c.live } }
+export function duplicate(s, ids, i, after = i) { const was = counted(s, ids), c = copyOf(s, ids, i); if (c.css.length) s.edit(c.css); let html = c.html; for (const x of was.lead) html = html.replace(/^(<[^>]*\sclass\s*=\s*["']?)([^"'>]*)/, (_, a, b) => a + b.split(/\s+/).filter((y) => y !== x).join(' ')); return { ...insert(s, ids, after, html), live: c.live } }
 /* the code and the style of pieces that carry their own, by name: for a copy that goes elsewhere, also into another deck */
 export function ownOf(s, html) {
   const names = [...html.matchAll(/\sclass="own"[^>]*\sid="([^"]+)"|\sid="([^"]+)"[^>]*\sclass="own"/g)].map((m) => m[1] || m[2]), out = []; if (!names.length) return out
@@ -102,3 +112,9 @@ export function fresh(s, ids, i, words = 'New slide') {
   const n = s.node(ids[i]), [a, b] = s.tag(n), S = ids.map((id) => s.node(id)), h = S.slice(1).concat(S[0]).flatMap((x) => [...walk(x)]).find((e) => /^h[1-3]$/.test(e.tagName)), was = counted(s, ids); let open = s.text.slice(a, b).replace(/\s+id\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/i, '').replace(/\s+data-(?:title|notes)\s*=\s*("[^"]*"|'[^']*')/gi, ''); for (const x of was.lead) open = open.replace(new RegExp(`(class\\s*=\\s*["'][^"']*?)\\s*\\b${x}\\b`), '$1')
   const head = h ? s.text.slice(...s.tag(h)).replace(/\s+id\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/i, '') + words + `</${h.tagName}>` : `<h2>${words}</h2>`; const pad = /\n([ \t]*)$/.exec(s.text.slice(0, a))?.[1] ?? ''; const more = fittings(s, S, n), lines = [...more.before, head, ...more.after]; return insert(s, ids, i, `${open}\n${lines.map((x) => `${pad}  ${x}\n`).join('')}${pad}</${n.tagName}>`)
 }
+/* what somebody set for a slide stands on its tag: its section, its custom shows, hidden, its comments. An answer that writes the slide anew must not lose it */
+export const SAID = 'data-forma-said', MARKS = [PART, 'data-forma-shows', 'data-forma-hidden', SAID]
+export const marksOf = (s, ids, names = MARKS) => new Map(ids.map((id) => [id, names.map((k) => [k, s.node(id) && attr(s.node(id), k)]).filter(([, v]) => v !== undefined && v !== null)]))
+export function remark(s, M) { for (const [id, L] of M) for (const [k, v] of L) if (s.node(id) && attr(s.node(id), k) === undefined) s.setAttr(s.node(id), k, v) }
+/* comments are for the people who work on the deck: they never go to an AI, nor into a copy that is given away */
+export const unsaid = (t) => t.replace(/\sdata-forma-said=("[^"]*"|'[^']*')/g, '')

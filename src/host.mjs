@@ -14,10 +14,10 @@ export async function read(chunks, name, signal, say, code) {
 export async function ai(chunks, signal, say, code) {
   try {
     const dec = new TextDecoder(); let raw = ''; for await (const c of chunks) { raw += dec.decode(c, { stream: true }); if (raw.length > LONG) throw Error('The request is too long.') } raw += dec.decode()
-    const { op, who, ask } = JSON.parse(raw), { services, models, write } = await code('service'); if (op !== 'models' && op !== 'write') throw Error('Unknown request.')
+    const { op, who, ask } = JSON.parse(raw), { services, models, write, seek } = await code('service'); if (op === 'bring') { say({ found: await (await code('onefile')).bring(String(ask?.url || ''), signal) }); return say({ end: true }) } if (!/^(models|write|seek)$/.test(op)) throw Error('Unknown request.')
     if (!Object.hasOwn(services, who?.service) || who.service === 'custom') throw Error('Choose a service from the list.')
-    if (services[who.service][1] === 'program') { const g = await code('programs'); if (op === 'models') say(await g.models(who.service, signal)); else await g.write(who.service, ask, signal, (t) => say({ t }), (all) => say({ anew: all })) }
-    else if (op === 'models') say({ models: await models(who, signal) }); else await write(who, ask, signal, (t) => say({ t }), () => say({ plain: true }))
+    if (services[who.service][1] === 'program') { const g = await code('programs'); if (op === 'models') say(await g.models(who.service, signal)); else if (op === 'seek') say({ found: await g.seek(who.service, ask, signal, (step) => say({ step })) }); else await g.write(who.service, ask, signal, (t) => say({ t }), (all) => say({ anew: all })) }
+    else if (op === 'models') say({ models: await models(who, signal) }); else if (op === 'seek') say({ found: await seek(who, ask, signal, (step) => say({ step })) }); else await write(who, ask, signal, (t) => say({ t }), () => say({ plain: true }))
     say({ end: true })
   } catch (e) { say({ error: e instanceof SyntaxError ? 'The request could not be read.' : e.message }) }
 }

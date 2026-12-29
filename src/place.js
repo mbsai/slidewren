@@ -31,7 +31,11 @@ export async function layer(k) {
 }
 export const canGroup = () => { const P = live(); return P.length > 1 && !(P[0].group && P.every((p) => p.group === P[0].group)) }, grouped = () => live().some((p) => p.group)
 export async function group() { const P = live(); if (P.length < 2) return say('Pick two things or more. Hold Shift and click, or draw a box around them.'); await safely('Group', (s) => { const g = newGroup(s); P.forEach((p) => s.setAttr(s.node(p.id), 'data-group', g)) }, { keep: P.map((p) => p.id) }); say('They now move together. Click one again to pick it alone.', null, 5000) }
-export async function ungroup() { const P = live(), G = new Set(P.map((p) => p.group).filter(Boolean)); if (!G.size) return; const slide = S.list.slides[S.cur]?.id; await safely('Ungroup', (s) => { const L = [...walk(s.node(slide))].filter((n) => G.has(attr(n, 'data-group'))).map((n) => s.id(n)); L.forEach((id) => s.setAttr(s.node(id), 'data-group', null)) }, { keep: P.map((p) => p.id) }) }
+/* what was taken apart last can be put together again */
+let apart = null
+export const canRegroup = () => (apart || []).filter((id) => src().node(id)).length > 1
+export async function regroup() { const L = (apart || []).filter((id) => src().node(id)); if (L.length < 2) return say('Nothing was ungrouped yet in this deck.'); await safely('Group', (s) => { const g = newGroup(s); L.forEach((id) => s.setAttr(s.node(id), 'data-group', g)) }, { keep: L }) }
+export async function ungroup() { const P = live(), G = new Set(P.map((p) => p.group).filter(Boolean)); if (!G.size) return; const slide = S.list.slides[S.cur]?.id; await safely('Ungroup', (s) => { const L = [...walk(s.node(slide))].filter((n) => G.has(attr(n, 'data-group'))).map((n) => s.id(n)); apart = L; L.forEach((id) => s.setAttr(s.node(id), 'data-group', null)) }, { keep: P.map((p) => p.id) }) }
 const own = (id, name) => new RegExp(`(?:^|;)\\s*${name}\\s*:\\s*([^;]+)`).exec(attr(src().node(id), 'style') || '')?.[1].trim() || ''
 export async function turn(by) { await stopTyping(); const P = live().filter((p) => !p.svg || p.tag === 'svg'); if (!P.length) return; const props = P.map((p) => { let a = ((((parseFloat(own(p.id, 'rotate')) || 0) + by) % 360) + 360) % 360; if (a > 180) a -= 360; return [p.id, { rotate: a ? a + 'deg' : null }] }); await apply('Turn', props) }
 export async function turnTo(a) { await stopTyping(); const p = live()[0]; if (p && Number.isFinite(a)) await apply('Turn', [[p.id, { rotate: a % 360 ? (a % 360) + 'deg' : null }]]) }

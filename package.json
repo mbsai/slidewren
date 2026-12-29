@@ -6,7 +6,7 @@
   "scripts": {
     "build": "node build.mjs",
     "start": "node server.mjs",
-    "test": "node tests/launcher.mjs && node tests/programs.mjs && node tests/levels.mjs && node tests/panels.mjs && node tests/plots.mjs && node tests/update.mjs && node tests/mp4.mjs"
+    "test": "node tests/launcher.mjs && node tests/programs.mjs && node tests/levels.mjs && node tests/panels.mjs && node tests/plots.mjs && node tests/update.mjs && node tests/mp4.mjs && node tests/lookup.mjs"
   },
   "dependencies": {
     "esbuild": "^0.25.12",

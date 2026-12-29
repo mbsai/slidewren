@@ -1,5 +1,6 @@
 // Slides an AI writes for a deck that is already there: built, fitted, and given back as if a chat had written them.
 import { TRYCSS, TRIED } from './tries.mjs'
+import { TOURCSS } from './tour.mjs'
 import FONTS from 'fonts'
 import PICTURES from 'pictures'
 import PLAY from 'play'
@@ -41,7 +42,7 @@ const put = (T, end, html) => { const at = T.text.lastIndexOf(end); if (at > 0) 
 
 /* tags → parts of an answer, as talk.read gives them */
 export async function lay(reply, s) {
-  await ready(); const look = own(s), tones = schemeOf(nowOf(s)) || brought(s) || null; let k = 1; while (s.text.includes(`"n${k}s`)) k++
+  await ready(); const look = own(s), tones = schemeOf(nowOf(s)) || brought(s) || null; let k = 1; while (['s', 'track', 'place'].some((x) => s.text.includes(`"n${k}${x}`))) k++
   const D = build(`<deck look="${look}">${reply}</deck>`, { look, title: 'x', FONTS, PICTURES, PLAY, measure, pre: `n${k}`, tones, WORLD0: worldOf(s), high: sizeOf(s.text), shape: await shapes(reply, (t) => s.assets.get(t)) }); if (!D) throw Error('There is no slide in this answer.')
   const { html, tight } = await settle(s.give(D.html)), X = new Source(html), L = [...walk(X.tree)].filter((e) => e.tagName === 'section' && classes(e).includes('k'))
   return { runs: D.runs, parts: L.map((e) => X.html(e)), css: D.styles, kit: { scripts: D.scripts, play: D.play, three: D.three && (await threeD()), ground: /<section\b[^>]*\bground\s*=/i.test(reply) }, tight: tight.length > 0, no: D.blank.length ? ['A chart in this answer could not be drawn: its numbers were not in rows. Ask for the chart again, or make it with Chart above the slide.'] : [] }
@@ -63,16 +64,16 @@ export function dress(ans, s, id, how) {
   }) }
 }
 export const threeTag = (code) => `<script data-forma-three="2">\n/* 3D, drawn with three.js, under the MIT License. Copyright 2010-2025 three.js authors. Added by Slidewren */\n${code.trim()}\n</script>`
-const playTag = (more) => `<script data-forma-play="4">\n/* Quizzes, sliders and models. Added by Slidewren */\n${PLAY.trim()}\n${more.trim()}\n</script>`.replace(/\n+<\/script>$/, '\n</script>')
+const playTag = (more) => `<script data-forma-play="5">\n/* Quizzes, sliders and models. Added by Slidewren */\n${PLAY.trim()}\n${more.trim()}\n</script>`.replace(/\n+<\/script>$/, '\n</script>')
 /* is this code in the deck? If it is an old one, the new takes its place */
 function renew(T, name, tag) {
   const e = [...walk(T.tree)].find((x) => x.tagName === 'script' && attr(x, 'data-forma-' + name) !== undefined && (name === 'three' || /window\.FormaOwn\s*=/.test(T.text.slice(...(T.inner(x) || [0, 0]))))); if (!e) return false
-  if (attr(e, 'data-forma-' + name) !== (name === 'play' ? '4' : '2')) { const [a, b] = T.range(e), [c, d] = T.inner(e); T.edit([{ start: a, end: b, text: tag(T.text.slice(c, d)) }]) } return true
+  if (attr(e, 'data-forma-' + name) !== (name === 'play' ? '5' : '2')) { const [a, b] = T.range(e), [c, d] = T.inner(e); T.edit([{ start: a, end: b, text: tag(T.text.slice(c, d)) }]) } return true
 }
 /* the changed deck gets what the new slides need and it does not have yet */
 export function supply(T, kit) {
-  const high = heightOf(T.text), need = lacks(shaped(T.text, 810), kit ? (TRIED.test(T.text) ? [...PARTS, TRYCSS] : PARTS) : /class="(?:[^"]* )?mv-|data-draw=/.test(T.text) ? [MOVING] : []); if (need.length) put(T, '</head', `<style data-forma-kit>\n${shaped('<html>' + need.join('\n').trim(), high).replace(/^<html[^>]*>/, '')}\n</style>`)
-  if (/<section\b[^>]*\bdata-turn=|\bdata-(?:door|live|fly)=/.test(T.text) && /<main class="deck"/.test(T.text)) tend(T, '.deck > .slide', MOTION)
+  const high = heightOf(T.text), need = lacks(shaped(T.text, 810), kit ? [...PARTS, ...(TRIED.test(T.text) ? [TRYCSS] : []), ...(T.text.includes('class="fm-tour"') ? [TOURCSS] : [])] : /class="(?:[^"]* )?mv-|data-draw=/.test(T.text) ? [MOVING] : []); if (need.length) put(T, '</head', `<style data-forma-kit>\n${shaped('<html>' + need.join('\n').trim(), high).replace(/^<html[^>]*>/, '')}\n</style>`)
+  if (/<section\b[^>]*\bdata-turn=|\bdata-(?:door|live|fly|lead)=|href="#(?:next|back|first|last|return)"/.test(T.text) && /<main class="deck"/.test(T.text)) tend(T, '.deck > .slide', MOTION)
   /* a deck made by an earlier Slidewren gets the present code. Pieces of its own that stand in the same script stay */
   if (kit?.three) renew(T, 'three', () => threeTag(kit.three)) || put(T, '</body', threeTag(kit.three))
   if (kit?.play) { const has = renew(T, 'play', (old) => { const at = old.search(/\/\* slide \d+: its own piece \*\/|^FormaOwn\(/m); return playTag(at < 0 ? '' : old.slice(at)) }) || T.text.includes('data-forma-play'); if (!has) put(T, '</body', playTag(kit.scripts || '')); else if (kit.scripts) put(T, '</body', `<script data-forma-play>\n${kit.scripts}\n</script>`) } return T

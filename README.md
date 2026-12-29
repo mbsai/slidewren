@@ -34,13 +34,21 @@ Drop in a PDF, a Word file, a spreadsheet or a scan. Slidewren reads its text, t
 
 Give the AI a picture of a long flowchart that nobody can read from the back row. It redraws it as boxes and arrows, over as many slides as it needs. Turn it to run across or down. Move a box and its arrows follow. Check the result against the original, as with anything an AI reads.
 
+### No made-up figures
+
+Ask for a slide about last year's rainfall and an AI may guess the numbers. Slidewren tells it to mark what it does not know. "Find what is missing" then looks for it on the web, whether that is a figure, a table, a picture or how a machine is built. You see what was found and where it came from, and it goes on the slide with its source when you say so. Looking things up is off until you switch it on, and it needs an AI that can search: Claude, OpenAI, xAI, OpenRouter, Claude Code or Codex.
+
+### Slides that travel
+
+Fly over a world map from country to country, or between the states of one country, with a slide for each stop. Walk an audience along a timeline or a set of steps, one point at a time.
+
 ### Slides that respond
 
 Add a quiz that keeps the score, sliders that work out a result, numbered notes on a picture, or a 3D model that people can turn. Make one yourself, or describe it to the AI. A 3D model can come from your own file, from a free online library of more than 500, or be built by the AI from your description. They all keep working in the file you send, with nothing to install.
 
 ### Charts that build up as you speak
 
-29 kinds of chart, from columns and pies to flows, box plots and survival curves. They can grow on the slide, or appear one part at each click.
+30 kinds of chart, from columns and pies to flows, box plots and survival curves. They can grow on the slide, or appear one part at each click.
 
 ### A video that plays by itself
 
@@ -104,7 +112,7 @@ These come with Slidewren. Open one, make it yours, or start from a blank slide.
 | **Linux** | [`linux-x64.deb`](https://github.com/mbsai/slidewren/releases/latest) or `.tar.gz` | Ubuntu 24.04 or newer. Debian 13 and Fedora should work, but nobody has tried them yet |
 | **Any browser** | [`Slidewren.html`](https://github.com/mbsai/slidewren/releases/latest) | One file, no install. Without the AI programs and the full document reader |
 
-Every release is [installed and tested](https://github.com/mbsai/slidewren/actions/workflows/installers.yml) on clean Windows Server 2022 and 2025, Ubuntu 24.04 and macOS 15 machines before it is published.
+Every release is [installed and tested](https://github.com/mbsai/slidewren/actions/workflows/installers.yml) on clean Windows Server 2022 and 2025 and Ubuntu 24.04 machines before it is published. The Mac app is tested on a Mac with an Apple chip.
 
 The apps are not signed yet, so your system asks for confirmation the first time:
 
@@ -119,10 +127,10 @@ The app saves as you work and looks for a new version once a day. You can switch
 
 - Decks export to HTML, PDF, PNG, JPEG and MP4 video, not to .pptx.
 - One deck has one size. Colours are for screens (RGB). A print shop that needs CMYK converts the PDF.
-- Several people cannot work on a deck at once, and there are no comments.
+- Several people cannot work on a deck at once. You can leave comments on slides, but comments in a .pptx file are not brought in.
 - In some HTML decks the slides are drawn by code. You can reword and restyle these straight away, and move things once you convert the deck. Converting makes their interactive parts still.
 - Text in a PDF opened as a deck can be edited. The rest of each page is one picture.
-- An AI can be wrong. Read a draft against your sources before you present it.
+- An AI can be wrong, in what it writes, finds and draws. Check a draft against its sources before you present it.
 - Google's terms forbid using Antigravity as a "raw model proxy". It is unclear whether using it from Slidewren counts, so that choice is yours.
 
 [The guide](docs/GUIDE.md) has the full list.
@@ -137,4 +145,4 @@ Bug reports, ideas and code are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) expl
 
 ## Licence
 
-[MIT](LICENSE). It stands on the work of others: [Electron](https://www.electronjs.org), [Docling](https://github.com/docling-project/docling.rs), [three.js](https://threejs.org), [PDF.js](https://mozilla.github.io/pdf.js/), [Poly Haven](https://polyhaven.com) for 3D models, [Lucide](https://lucide.dev), [Fluent Emoji](https://github.com/microsoft/fluentui-emoji), [Lottie](https://airbnb.io/lottie/), [parse5](https://parse5.js.org) and open fonts. Their notices are in [`fonts/`](fonts), in [`parser/`](parser) and at the top of `Slidewren.html`.
+[MIT](LICENSE). It stands on the work of others: [Electron](https://www.electronjs.org), [Docling](https://github.com/docling-project/docling.rs), [three.js](https://threejs.org), [PDF.js](https://mozilla.github.io/pdf.js/), [Poly Haven](https://polyhaven.com) for 3D models, [Lucide](https://lucide.dev), [Fluent Emoji](https://github.com/microsoft/fluentui-emoji), [Lottie](https://airbnb.io/lottie/), [Natural Earth](https://www.naturalearthdata.com) for maps, [parse5](https://parse5.js.org) and open fonts. Their notices are in [`fonts/`](fonts), in [`parser/`](parser) and at the top of `Slidewren.html`.

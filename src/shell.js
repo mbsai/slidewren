@@ -3,7 +3,7 @@ import { S, on, state, stopTyping, autosave, save, choose, say } from './app.js'
 import { keep, forget, asSaved } from './keep.js'
 import { later } from './dom.js'
 import { paper, present } from './present.js'
-import { keysBox } from './extras.js'
+import { keysBox } from './keyboard.js'
 
 /* a moment after the last change. Work that has no file yet is kept in Slidewren itself (keep.js) until it gets one */
 const soon = later(autosave, 1500); on('changed', soon); on('typing', (yes) => { if (!yes) soon() }); on('saved', () => { if (S.deck?.dirty) soon() }); addEventListener('visibilitychange', () => { if (document.hidden) { soon.stop(); autosave() } })

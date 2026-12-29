@@ -66,9 +66,9 @@ export function templates() {
 on('home', templates)
 
 /* ---------- a new slide ---------- */
-export async function addSlide(kind, i = S.cur) {
+export async function addSlide(kind, i = S.cur, d = {}) {
   const ids = S.list.slides.map((s) => s.id), foot = footOf(src(), ids)
-  if (await safely('New slide', (s) => { sl.insert(s, ids, i, slide(kind, {}, foot, nextSet(s, kind, i))); if (own(s)) framed(s, walk, attr); if (needsKit(kind)) supply(s, LAYOUTS[kind].play ? { play: true } : {}) }, { at: i + 1 })) made(S.list.slides[i + 1]?.id)
+  if (await safely('New slide', (s) => { sl.insert(s, ids, i, slide(kind, d, foot, nextSet(s, kind, i))); if (own(s)) framed(s, walk, attr); if (needsKit(kind)) supply(s, LAYOUTS[kind].play ? { play: true } : {}) }, { at: i + 1 })) made(S.list.slides[i + 1]?.id)
 }
 /* the menu under the slide list */
 /* the layouts, by what they are for. One that is in no group comes last, so none is ever lost */
@@ -128,4 +128,4 @@ on('words', ({ id, was, now }) => {
   say(`Fill it in on the other ${same.length} slides too?`, ['Fill them in', async () => { edit('Fill in', (s) => s.edit([...walk(s.tree)].filter((e) => s.inner(e) && s.text.slice(...s.inner(e)).trim() === was).map((e) => { const [a, b] = s.inner(e); return { start: a, end: b, text: now.replace(/[&<]/g, (c) => ({ '&': '&amp;', '<': '&lt;' })[c]) } }))); await show(); thumbs.all() }], 12000); void ids
 })
 FONTS.forEach((f) => f.files.forEach((x) => { try { const w = new FontFace(f.name, `url(${x.data})`, { weight: x.weight }); document.fonts.add(w) } catch {} }))
-window.Forma.newDeck = start; window.Forma.templates = TEMPLATES; window.Forma.lookKeys = Object.keys(LOOKS); window.Forma.begin = begin; window.Forma.addSlide = addSlide; window.Forma.reshape = reshape
+window.Forma.newDeck = start; window.Forma.templates = TEMPLATES; window.Forma.lookKeys = Object.keys(LOOKS); window.Forma.begin = begin; window.Forma.outlines = () => [...Object.keys(OUTLINES), ...Object.keys(TEMPLATES)]; window.Forma.addSlide = addSlide; window.Forma.reshape = reshape

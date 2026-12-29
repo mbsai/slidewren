@@ -34,6 +34,10 @@ with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as T, sync_playwrig
         for k,r in R:
             J=[json.loads(l) for l in r.strip().split('\n')];n=max((len(j.get('models') or []) for j in J),default=0)
             ok(n or 'was not found on this computer' in r or 'not signed in' in r,f'{k}: '+(f'{n} models' if n else 'says it is not there'),r[:300])
+        # what is looked up by its address goes through the app, never to a place inside the network
+        look="""async u=>{const r=await fetch('/ai',{method:'POST',headers:{'Content-Type':'application/json','X-Forma-Pass':document.querySelector('meta[name=forma-relay]').content},body:JSON.stringify({op:'bring',ask:{url:u}})});return r.text()}"""
+        r=g.evaluate(look,'https://mbsai.github.io/slidewren/');ok('"found"' in r and '"error"' not in r,'fetches a page from the web',r[:400])
+        for u in('https://127.0.0.1/','http://mbsai.github.io/slidewren/'):r=g.evaluate(look,u);ok('"found":{' not in r and 'rror' in r,'but not '+u,r[:300])
         # every system brings its own way of writing videos, so one is made on each
         t=time.time();r=g.evaluate("""async()=>{try{const r=await Forma.film({short:720,fps:30,stay:.5,click:.3,from:0,to:1}),b=new Uint8Array(await new Blob(r.parts).arrayBuffer()),v=document.createElement('video');v.muted=true;v.src=URL.createObjectURL(new Blob([b],{type:'video/mp4'}));await new Promise((y,n)=>{v.onloadeddata=y;v.onerror=()=>n(Error('it does not play'))});return {codec:r.codec,n:r.n,wide:v.videoWidth,s:v.duration}}catch(e){return {error:String(e)}}}""")
         ok(str(r.get('codec')).startswith('avc1') and r.get('wide')==1280 and abs(r['s']-r['n']/30)<.05,f"writes a video that plays ({time.time()-t:.1f} s, {r.get('codec')})",r)

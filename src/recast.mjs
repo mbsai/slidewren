@@ -2,7 +2,7 @@
 // slide: { bg, items, notes, name, turn }. item: { x, y, w, h, rot, tag, cls, attrs, css, html, step, ground?, flow? } in dots of a 1440 by 810 slide
 import { shell } from './blank.mjs'
 import { make, lch } from './schemes.mjs'
-import { mix, draw, lean } from './chart.mjs'
+import { mix, draw, lean, palette } from './chart.mjs'
 import { contrast, channels, light, colour } from './css.mjs'
 import { escapeAttr, escapeText } from './source.mjs'
 
@@ -62,7 +62,7 @@ export function recast({ title, lang = 'en', slides, head, body, faces = '', hig
       const on = s.on[n], own = fillOf(it), k = stand(on.hex), G = k === null ? null : sets[k], cls = [it.cls, k !== null && k !== base ? `g-${k || 'plain'}` : ''].filter(Boolean).join(' ')
       let css = family(it.css, P); if (it.svg) css = css.replace(/background(-color)?:[^;]+;?/g, '')
       css = css.split(/;\s*/).filter(Boolean).map((d) => (/^\s*(color|background|background-color|border[\w-]*)\s*:/.test(d) ? (/^\s*background/.test(d) && own && k !== null && far(own, G.paper) < 4 ? 'background: var(--paper)' : dress(d, G, /^\s*color/.test(d) ? 'ink' : 'fill')) : d)).join('; ')
-      let html = family(it.html, P); if (it.chart) { const C = G || P, pal = k === 'deep' || k === 'bright' ? [C.accent, ...P.c] : P.c, size = [Math.round(it.w), Math.round(it.h), it.px || 20]; html = `\n${draw(it.chart, { W: size[0], H: size[1], px: size[2], ink: C.ink, back: C.paper, own: pal, measure: measure && ((t, z, b) => measure(t, z, b, body)) })}\n`; it.attrs = { ...it.attrs, 'data-fm-chart': JSON.stringify({ ...lean(it.chart), size }) } }
+      let html = family(it.html, P); if (it.chart) { const C = G || P, pal = k === 'deep' || k === 'bright' ? [C.accent, ...P.c] : P.c, size = [Math.round(it.w), Math.round(it.h), it.px || 20]; if (it.keep?.length === it.chart.series.length) { const got = palette(it.keep.length, C.paper, pal); if (it.keep.some((c, m) => c && far(c, got[m]) > 4)) it.chart = { ...it.chart, tones: it.keep } } html = `\n${draw(it.chart, { W: size[0], H: size[1], px: size[2], ink: C.ink, back: C.paper, own: pal, measure: measure && ((t, z, b, f) => measure(t, z, b, f || body)) })}\n`; it.attrs = { ...it.attrs, 'data-fm-chart': JSON.stringify({ ...lean(it.chart), size }) } }
       else if (!it.raw) html = html.replace(/style="[^"]*"/g, (m) => dress(m, G, 'ink')); else if (it.svg) html = html.replace(/(fill|stroke)="(#[0-9a-f]{6})"/gi, (m, a, h) => { const t = own && k !== null && far(own, G.paper) < 4 && far(h, own) < 4 ? 'var(--paper)' : tone(h, G, P); return t === up(h) ? m : `style="${a}: ${t}"` }).replace(/(style="[^"]*")((?:\s+(?!style)[\w-]+="[^"]*")*)\s+style="([^"]*)"/g, (m, a, mid, b) => `${a.slice(0, -1)}; ${b}"${mid}`)
       const at = `left: ${r1(it.x)}px; top: ${r1(it.y)}px; width: ${r1(it.w)}px${it.flow ? '' : `; height: ${r1(it.h)}px`}${it.rot ? `; rotate: ${r1(it.rot)}deg` : ''}`, A = { ...it.attrs, ...(it.step ? { 'data-step': `${it.step} fade` } : {}) }, tag = it.tag || 'div'
       return `  <${tag}${cls ? ` class="${escapeAttr(cls)}"` : ''} style="${escapeAttr(`${at}${css ? '; ' + css : ''}`)}"${Object.entries(A).map(([a, v]) => (v === null || v === undefined || v === false ? '' : v === true ? ` ${a}` : ` ${a}="${escapeAttr(String(v))}"`)).join('')}>${/^(img|input|embed)$/.test(tag) ? '' : (html || '') + `</${tag}>`}`

@@ -17,7 +17,14 @@ export async function shrink(file) {
 export const ask = (accept, { many = false, folder = false } = {}) => new Promise((yes) => { const i = el('input', { type: 'file', accept, hidden: true }); i.multiple = many; if (folder) i.webkitdirectory = true; i.id = 'pick-file'; $('#pick-file')?.remove(); i.addEventListener('change', () => { yes([...i.files]); i.remove() }); i.addEventListener('cancel', () => { yes([]); i.remove() }); document.body.append(i); i.click() })
 
 on('picture', async (id) => { const [f] = await ask('image/*'); if (f) replace(id, f) })
-export async function replace(id, file) { try { const data = await shrink(file); if (await safely('Replace picture', (s) => { const u = s.add(data, 'picture'); s.setAttr(s.node(id), 'src', u); for (const a of ['srcset', 'sizes']) if (attr(s.node(id), a) !== undefined) s.setAttr(s.node(id), a, null) }, { keep: [id] })) say('Picture replaced. Its description may need changing too.', ['Undo', () => undo()]) } catch (e) { sorry(e.message) } }
+export async function replace(id, file) { try { const data = await shrink(file), was = await S.stage.ask('shapeOf', { id }); if (await safely('Replace picture', (s) => { const u = s.add(data, 'picture'); s.setAttr(s.node(id), 'src', u); for (const a of ['srcset', 'sizes']) if (attr(s.node(id), a) !== undefined) s.setAttr(s.node(id), a, null) }, { keep: [id] })) { await within(id, was); say('Picture replaced. Its description may need changing too.', ['Undo', () => undo()]) } } catch (e) { sorry(e.message) } }
+/* a picture of another shape stays inside the place of the one before, in its middle, and is not squashed. One that fills a frame goes on filling it */
+async function within(id, was) {
+  const now = was && (await S.stage.ask('shapeOf', { id })); if (!now || now.fit !== 'fill' || !was.w || !was.h) return; const w = Math.min(was.w, was.h * now.own), h = w / now.own; if (Math.abs(now.w - w) < 1 && Math.abs(now.h - h) < 1) return
+  const l = S.deck.past.at(-1), own = Math.abs(now.w / now.h / now.own - 1) < 0.01, r = await S.stage.ask('each', { list: [{ id, w: w * now.z, ...(own ? {} : { h: h * now.z }), dx: ((was.w - w) / 2) * now.z, dy: ((was.h - h) / 2) * now.z }] }); if (l && r.length) edit(l.label, (s) => r.forEach((x) => s.setStyle(s.node(x.id), x.props)), { key: (l.key ||= 'fit' + id), join: true })
+}
+/* back to the proportions it has by itself: the width stays */
+export async function unsquash(id) { const n = await S.stage.ask('shapeOf', { id }); if (!n) return; const r = await S.stage.ask('each', { list: [{ id, w: n.w * n.z, h: (n.w / n.own) * n.z }] }); if (r.length) edit('Its own proportions', (s) => r.forEach((x) => s.setStyle(s.node(x.id), x.props))) }
 
 /* files the deck expects to find next to it */
 export function besides() { const out = new Set(), s = src(), add = (u) => { if (u && !/^([a-z][\w+.-]*:|\/\/|#|data)/i.test(u.trim()) && /\.\w{2,5}([?#]|$)/.test(u)) out.add(clean(u.trim())) }

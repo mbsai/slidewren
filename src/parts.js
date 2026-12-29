@@ -6,10 +6,10 @@ import { safely, btn, swatches, draw as panel } from './panel.js'
 import { drawing, figure } from './insert.js'
 import { attr, escapeAttr, walk } from './source.mjs'
 import { colour } from './css.mjs'
-import { clean, lean } from './chart.mjs'
+import { KEYED, clean, lean } from './chart.mjs'
 import * as st from './style.mjs'
 
-const VALUED = /^(columns|bars|stacked|full|share|pie|ring|lines|area|combo|pairs|slope|mirror|waterfall|tree|hundred|dial|radar)$/, PULLED = /^(columns|bars|stacked)$/, BARS = /^(columns|bars|stacked)$/
+const VALUED = /^(columns|bars|stacked|across|full|share|pie|ring|lines|area|combo|pairs|slope|mirror|waterfall|tree|hundred|dial|radar)$/, PULLED = /^(columns|bars|stacked|across)$/, BARS = /^(columns|bars|stacked|across)$/
 const KIND = { pie: 'slice', ring: 'slice', share: 'part', lines: 'point', area: 'area', dots: 'point', curve: 'point', bubble: 'bubble', tree: 'tile', heat: 'field', flows: 'part', radar: 'part', dial: 'ring', hundred: 'part', pairs: 'point', slope: 'line' }
 const dataOf = (id) => { try { return clean(JSON.parse(attr(src().node(id) || {}, 'data-fm-chart'))) } catch { return null } }, sizeOf = (id) => { try { return JSON.parse(attr(src().node(id) || {}, 'data-fm-chart')).size } catch { return null } }
 /* the chart is drawn again with something changed, and stays picked */
@@ -37,6 +37,12 @@ function start(e, g, box, p, v, q) {
 }
 const hex = (c) => { const v = /^var\((--[\w-]+)\)$/.exec(c)?.[1]; return v ? S.hues?.[v] || st.colours(src()).find((x) => x.name === v)?.hex : colour(c)?.hex }
 const slide = (name, lo, hi, now, go) => { const i = el('input', { type: 'range', min: lo, max: hi, value: now, 'aria-label': name, 'data-go': 1 }); i.addEventListener('change', () => go(+i.value)); return el('label.slide', el('span', name), i) }
+/* where the legend stands */
+export function legendTool(p) {
+  const id = p.chart, d = dataOf(id); if (!d) return null
+  if (KEYED.test(d.type) && (d.series.length > 1 || d.type === 'share')) { const laid = /^(bars|across)$/.test(d.type), s = el('select', { 'aria-label': 'Legend', title: 'Where the legend stands' }, [['', 'Automatic'], ['right', 'Right of the plot'], ['left', 'Left of the plot'], ['above', 'Above the plot'], ['below', 'Below the plot'], ...(laid ? [['1,0', 'Inside, top right'], ['1,1', 'Inside, bottom right']] : []), ...(laid && /^[01]/.test(d.keyAt) && !/^1,[01]$/.test(d.keyAt) ? [[d.keyAt, 'As in the file']] : []), ['off', 'No legend']].map(([v, n]) => el('option', { value: v }, n))); s.value = d.noKey ? 'off' : d.keyAt; if (s.selectedIndex < 0) s.value = ''; s.addEventListener('change', () => change(id, 'Place of the legend', (d) => { d.noKey = s.value === 'off'; if (!d.noKey) d.keyAt = s.value })); return el('label.stack', 'Legend', s) }
+  return null
+}
 /* the tools for a chart, and for the part of it that is picked */
 export function partTools(p) {
   const id = p.chart, d = dataOf(id), out = []; if (!d) return out; const q = S.part?.id === id ? split(S.part.k) : null
@@ -46,7 +52,7 @@ export function partTools(p) {
     out.push(el('section.thispart', el('h3', `This ${word}${name ? ': ' + (name.length > 26 ? name.slice(0, 25) + '…' : name) : ''}`), n ? el('div.row', el('span', 'Size'), btn(icon(I.Minus, 14), () => put(nice(v - step, v)), { class: 'ib', 'aria-label': 'Smaller', title: 'Smaller' }), n, btn(icon(I.Plus, 14), () => put(nice(v + step, v)), { class: 'ib', 'aria-label': 'Bigger', title: 'Bigger' })) : null,
       el('div.row', el('span', 'Colour'), swatches(d.paint[q.key] || S.part.fill, (c) => { const h = hex(c); return h && change(id, 'Colour of a ' + word, (d) => { d.paint = { ...d.paint, [q.key]: h } }, 'paint' + q.key) }), d.paint[q.key] ? btn('As before', () => change(id, 'Colour of a ' + word, (d) => { delete d.paint[q.key] }), { class: 'quiet' }) : null)))
   }
-  if (BARS.test(d.type)) out.push(el('section', el('h3', 'All bars'), slide('Bar width', 15, 100, d.thick ?? 62, (v) => change(id, 'Width of the bars', (d) => { d.thick = v })), slide('Round ends', 0, 50, d.round ?? 7, (v) => change(id, 'Ends of the bars', (d) => { d.round = v }))))
+  if (BARS.test(d.type)) out.push(el('section', el('h3', 'Bars'), slide('Bar width', 15, 100, d.thick ?? 62, (v) => change(id, 'Width of the bars', (d) => { d.thick = v })), slide('Round ends', 0, 50, d.round ?? 7, (v) => change(id, 'Ends of the bars', (d) => { d.round = v }))))
   return out
 }
 
@@ -62,8 +68,8 @@ export async function take(as) {
   if (ok) say(as === 'chart' ? 'It is a chart now. Click a bar to change its size or colour, or change all the numbers under Chart.' + (D.chart?.lost?.length ? ` These words were in the drawing and are not in the chart: ${D.chart.lost.slice(0, 3).join(', ')}.` : '') : 'It is a drawing now. Double-click a shape in it to change that one. It no longer follows sliders or buttons on the slide.', ['Undo', () => undo()], 9000); return ok
 }
 export function codeTools(p) {
-  if (!p.svg || !p.style.made) return []; const box = el('section', el('h3', 'Change it by hand'), el('p.note', 'Looking…')), at = S.picked[0]
-  S.stage.ask('drawn').then((D) => { if (S.picked[0] !== at) return; box.replaceChildren(el('h3', 'Change it by hand'), ...(D?.id ? [D.chart ? btn([icon(I.Chart, 14), 'Make it a chart'], () => take('chart'), { class: 'wide', title: 'With its numbers. Every bar can be changed' }) : null, btn([icon(I.Shapes, 14), 'Make it a drawing'], () => take('drawing'), { class: 'wide', title: 'Every shape can be moved, sized and coloured. The deck’s code no longer changes it' })].filter(Boolean) : S.list.how === 'file' ? [el('p.note', 'This one is redrawn while you watch, so only the AI can change it.')] : [el('p.note', 'Convert the deck first. Then every shape can be changed.'), btn('Convert…', () => fire('convert'), { class: 'wide' })])) }).catch(() => {})
+  if (!p.svg || !p.style.made) return []; const room = el('div.byhand', el('p.note', 'Looking…')), box = el('section', el('h3', 'Change it by hand'), room), at = S.picked[0]
+  S.stage.ask('drawn').then((D) => { if (S.picked[0] !== at) return; room.replaceChildren(...(D?.id ? [D.chart ? btn([icon(I.Chart, 14), 'Make it a chart'], () => take('chart'), { class: 'wide', title: 'With its numbers. Every bar can be changed' }) : null, btn([icon(I.Shapes, 14), 'Make it a drawing'], () => take('drawing'), { class: 'wide', title: 'Every shape can be moved, sized and coloured. The deck’s code no longer changes it' })].filter(Boolean) : S.list.how === 'file' ? [el('p.note', 'This one is redrawn while you watch, so only the AI can change it.')] : [el('p.note', 'Convert the deck first. Then every shape can be changed.'), btn('Convert…', () => fire('convert'), { class: 'wide' })])); fire('refold') }).catch(() => {})
   return [box]
 }
 window.Forma.takeOut = take; window.Forma.chartPart = change

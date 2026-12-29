@@ -1,4 +1,5 @@
 // AI services that can answer a request when you have a key. The same code runs in the page and in the small launcher.
+import { SEEKERS, SEEKBRIEF, seekText, heard, pagesOf, wordsOf } from './seek.mjs'
 export const services = {
   claudecode: ['Claude Code', 'program'], codex: ['Codex, with ChatGPT', 'program'], antigravity: ['Antigravity, with Gemini', 'program'],
   anthropic: ['Claude', 'https://api.anthropic.com/v1'], openai: ['OpenAI', 'https://api.openai.com/v1'], gemini: ['Google Gemini', 'https://generativelanguage.googleapis.com/v1beta/openai'], openrouter: ['OpenRouter', 'https://openrouter.ai/api/v1'],
@@ -55,6 +56,22 @@ export async function write(who, { model, text, most, effort, pictures }, signal
   else { const read = r.body.getReader(), dec = new TextDecoder(); try { for (;;) { const { done, value } = await read.read(); if (done) break; rest += dec.decode(value, { stream: true }); const L = rest.split(/\r?\n/); rest = L.pop(); L.forEach(line) } if (rest) line(rest) } catch (e) { if (signal?.aborted) throw Error('Stopped.'); throw e.message.startsWith('The service') ? e : Error('The connection broke before the answer was finished.') } }
   if (/^(max_tokens|length|model_context_window_exceeded)$/.test(end)) throw Error('The answer was cut off because it is longer than this model may write. Ask about one slide, or choose another model.'); if (/refusal|content_filter/.test(end)) throw Error('The model would not answer this request.'); if (!end) throw Error('The connection broke before the answer was finished.'); if (!all.trim()) throw Error('The model sent an empty answer.'); return all
 }
+/* one question that is looked up on the web. The whole answer at once, with the pages the search brought */
+export async function seek(who, { model, kind, q, topic, effort }, signal, step = () => {}) {
+  if (!SEEKERS.has(who.service)) throw Error(`${services[who.service]?.[0] || 'This service'} cannot search the web from here.`); if (!model?.trim()) throw Error('Choose a model.'); const text = seekText(kind, q, topic)
+  if (who.service !== 'anthropic') {
+    const tool = { openrouter: { type: 'openrouter:web_search' } }[who.service] || { type: 'web_search' }, ask = { model, instructions: SEEKBRIEF, input: text, tools: [tool], ...(who.service === 'openai' ? { store: false, include: ['web_search_call.action.sources'] } : {}) }
+    const j = await (await call(who, '/responses', ask, signal)).json(); if (j.error) throw Error('The service stopped: ' + (j.error.message || 'no reason given') + '.'); return heard(kind, wordsOf(j), pagesOf(j))
+  }
+  const messages = [{ role: 'user', content: text }], pages = []; let all = '', bad = ''
+  for (let i = 0; i < 4; i++) {
+    const j = await (await call(who, '/messages', { model, max_tokens: 16000, system: SEEKBRIEF, messages, tools: [{ type: 'web_search_20250305', name: 'web_search', max_uses: 6 }], ...(effort && Object.hasOwn(EFFORTS, effort) ? { output_config: { effort } } : {}) }, signal)).json()
+    for (const c of j.content || []) { if (c.type === 'text') { all += c.text; for (const x of c.citations || []) if (x.url) pages.push(x) } else if (c.type === 'server_tool_use' && c.input?.query) step(c.input.query); else if (c.type === 'web_search_tool_result') Array.isArray(c.content) ? pages.push(...c.content.filter((x) => x.url)) : (bad = c.content?.error_code || 'unavailable') }
+    if (j.stop_reason === 'pause_turn') { messages.push({ role: 'assistant', content: j.content }); continue }
+    if (/refusal/.test(j.stop_reason)) throw Error('The model would not answer this request.'); if (j.stop_reason === 'max_tokens') throw Error('The answer was cut off because it became too long. Ask for less at once.'); break
+  }
+  if (!pages.length && bad) throw Error(bad === 'too_many_requests' ? 'The service has searched too often just now. Wait a little and try again.' : 'The search of this service did not work just now. Try again in a minute.'); return heard(kind, all, pages)
+}
 /* asked by the page: straight to the service, or through the launcher when Slidewren was started with it */
 export const inApp = page && location.protocol === 'slidewren:'
 export const relayed = page && (inApp || /^http:\/\/127\.0\.0\.1:\d+$/.test(location.origin)) && document.querySelector?.('meta[name=forma-relay]')
@@ -62,8 +79,8 @@ export const relayed = page && (inApp || /^http:\/\/127\.0\.0\.1:\d+$/.test(loca
 export const PASS = relayed ? { 'X-Forma-Pass': relayed.content } : {}
 export async function through(op, who, ask, signal, more, plain) {
   if (PROGRAMS.has(who.service) && !relayed) throw Error('Slidewren can start this program only when it was opened with “Open Slidewren.command”.')
-  if (!relayed || who.service === 'custom') return op === 'models' ? models(who, signal) : write(who, ask, signal, more, plain)
+  if (!relayed || who.service === 'custom') return op === 'models' ? models(who, signal) : op === 'seek' ? seek(who, ask, signal, more) : write(who, ask, signal, more, plain)
   let r; try { r = await fetch('/ai', { method: 'POST', headers: { 'Content-Type': 'application/json', ...PASS }, signal, body: JSON.stringify({ op, who, ask }) }) } catch { throw Error(signal?.aborted ? 'Stopped.' : inApp ? 'Slidewren could not pass the request on. Close Slidewren, open it again and try once more.' : 'The Slidewren launcher has stopped. Start “Open Slidewren.command” again.') }
-  const read = r.body.getReader(), dec = new TextDecoder(); let rest = '', all = '', list = null, fine = false; const line = (l) => { if (!l) return; const j = JSON.parse(l); if (j.error) throw Error(j.error); if (j.models) list = Object.assign(j.models, { plan: j.plan, paid: j.paid }); if (j.anew !== undefined) all = j.anew; if (j.plain) plain?.(); if (j.t) { all += j.t; more?.(j.t, all) } if (j.end) fine = true }
+  const read = r.body.getReader(), dec = new TextDecoder(); let rest = '', all = '', list = null, fine = false; const line = (l) => { if (!l) return; const j = JSON.parse(l); if (j.error) throw Error(j.error); if (j.found) list = j.found; if (j.step) more?.(j.step); if (j.models) list = Object.assign(j.models, { plan: j.plan, paid: j.paid }); if (j.anew !== undefined) all = j.anew; if (j.plain) plain?.(); if (j.t) { all += j.t; more?.(j.t, all) } if (j.end) fine = true }
   try { for (;;) { const { done, value } = await read.read(); if (done) break; rest += dec.decode(value, { stream: true }); const L = rest.split('\n'); rest = L.pop(); L.forEach(line) } line(rest) } catch (e) { throw signal?.aborted ? Error('Stopped.') : e } if (!fine) throw Error('The connection broke before the answer was finished.'); return list || all
 }

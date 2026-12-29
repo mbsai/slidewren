@@ -1,6 +1,6 @@
 // What a deck's file says about movement: how slides turn, what comes on a click, which tables sort. Written as plain attributes, with one small script that reads them.
 import { walk, attr } from './source.mjs'
-export const TURNS = { own: 'Deck’s own', cut: 'None', fade: 'Fade', push: 'Push', rise: 'Push up', cover: 'Cover', wipe: 'Wipe', zoom: 'Zoom', flip: 'Turn over', open: 'Open', focus: 'Focus', soft: 'Soft wipe', tiles: 'Tiles', morph: 'Morph', travel: 'Camera' }
+export const TURNS = { own: 'Deck’s own', cut: 'None', fade: 'Fade', push: 'Push', rise: 'Push up', cover: 'Cover', wipe: 'Wipe', zoom: 'Zoom', flip: 'Turn over', open: 'Open', focus: 'Focus', soft: 'Soft wipe', tiles: 'Tiles', morph: 'Morph', travel: 'Camera', tour: 'Timeline', atlas: 'Map' }
 export const SPEEDS = { quick: 'Quick', normal: 'Normal', slow: 'Slow' }
 export const GROUPS = {
   'Comes in': { fade: 'Fades in', rise: 'Comes up', down: 'Comes down', left: 'From the left', right: 'From the right', grow: 'Grows', zoom: 'Settles from large', wipe: 'Is uncovered', blur: 'Comes into focus', turn: 'Turns into view', bounce: 'Bounces in' },
@@ -13,7 +13,7 @@ export const REVEAL = { cut: 'none', fade: 'fade', push: 'slide', flip: 'convex'
 const el = (s, tag) => [...walk(s.tree)].find((e) => e.tagName === tag), script = (s) => [...walk(s.tree)].find((e) => e.tagName === 'script' && attr(e, 'data-forma-motion') !== undefined)
 /* the script goes in with the first of these and out with the last */
 export function tend(s, sel, code) {
-  const need = [...walk(s.tree)].some((e) => attr(e, 'data-turns') || (attr(e, 'data-turn') || 'own') !== 'own' || attr(e, 'data-step') !== undefined || attr(e, 'data-sort') !== undefined || attr(e, 'data-door') !== undefined || attr(e, 'data-live') !== undefined || attr(e, 'data-fly') !== undefined || attr(e, 'data-wait') !== undefined || attr(e, 'data-loop') !== undefined), now = script(s), text = `<script data-forma-motion data-slides="${sel.replace(/"/g, '&quot;')}">\n/* How slides turn, what comes on a click, and tables that sort. Added by Slidewren, and used by nothing else */\n${code.trim()}\n</script>`
+  const need = [...walk(s.tree)].some((e) => attr(e, 'data-turns') || (attr(e, 'data-turn') || 'own') !== 'own' || attr(e, 'data-step') !== undefined || attr(e, 'data-sort') !== undefined || attr(e, 'data-door') !== undefined || attr(e, 'data-lead') !== undefined || /^#(next|back|first|last|return)$/.test(attr(e, 'href') || '') || attr(e, 'data-live') !== undefined || attr(e, 'data-fly') !== undefined || attr(e, 'data-wait') !== undefined || attr(e, 'data-loop') !== undefined), now = script(s), text = `<script data-forma-motion data-slides="${sel.replace(/"/g, '&quot;')}">\n/* How slides turn, what comes on a click, and tables that sort. Added by Slidewren, and used by nothing else */\n${code.trim()}\n</script>`
   if (!need) { if (now) { const [a, b] = s.range(now); s.edit([{ start: a, end: s.text[b] === '\n' ? b + 1 : b, text: '' }]) } return }
   if (now) { const [a, b] = s.range(now); if (s.text.slice(a, b) !== text) s.edit([{ start: a, end: b, text }]); return }
   const at = s.text.toLowerCase().lastIndexOf('</body'), p = at < 0 ? s.text.length : at; s.edit([{ start: p, end: p, text: text + '\n' }])
@@ -50,12 +50,16 @@ const setP = (s, id, o) => { const n = s.node(id); s.setAttr(n, 'data-pace', pac
 /* the order of a slide: what comes by itself when it opens, then what each click brings. A whole number is a click; what stands behind the point is the order within it, and 0.… comes without a click */
 function orderOf(s, slide) { const m = new Map(), auto = []; inside(s, slide).map((e, i) => [num(e) || 1000 + i, s.id(e)]).sort((a, b) => a[0] - b[0]).forEach(([n, id]) => { const k = Math.floor(n); if (!k) auto.push(id); else m.set(k, [...(m.get(k) || []), id]) }); return { auto, clicks: [...m].sort((a, b) => a[0] - b[0]).map((x) => x[1]) } }
 /* the clicks of a slide in their order, each with the things that come with it */
+export { orderOf }
 export const stepsOf = (s, slide) => orderOf(s, slide).clicks
 function write(s, slide, { auto, clicks }, ways) {
   const place = new Map(inside(s, slide).map((e, i) => [s.id(e), i])), out = [], at = (k, L) => { const plain = k && L.every((id, i) => (!i || (place.get(id) ?? 1e6 + i) > (place.get(L[i - 1]) ?? 1e6 + i - 1)) && !paceOf(s.node(id)).after); L.forEach((id, i) => out.push([id, plain || (k && !i) ? String(k) : String(+(k + (i + (k ? 0 : 1)) / 1000).toFixed(3)), i])) }
   at(0, auto); clicks.filter((g) => g.length).forEach((g, i) => at(i + 1, g))
   for (const [id, n, i] of out) { s.setAttr(s.node(id), 'data-step', `${n} ${ways.get(id) || 'fade'}`); if (!i && paceOf(s.node(id)).after) setP(s, id, { after: false }) }
 }
+/* all there is to one animation, to give to another thing */
+export const moveOf = (s, slide, id) => { const n = s.node(id); return n && attr(n, 'data-step') !== undefined ? { how: way(n), pace: paceOf(n), start: startOf(s, slide, id).start } : null }
+export function giveMove(s, { slide, ids, move }) { setStep(s, { slide, ids, how: move.how, each: true }); ids.forEach((id) => setP(s, id, { ...move.pace, after: false })); if (move.start !== 'click') for (const id of ids) setStart(s, { slide, ids: [id], start: move.start }) }
 const waysOf = (s, slide) => new Map(inside(s, slide).map((e) => [s.id(e), way(e)]))
 /* how: null = there from the start; one = together; each = one after another; or an order for what is there */
 export function setStep(s, { slide, ids, how, each = false }) {

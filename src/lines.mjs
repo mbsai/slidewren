@@ -115,13 +115,27 @@ export const SHAPES = {
   brackets: { name: 'Brackets', open: 1, adj: 20, says: 'Corners', d: (w, h, a) => { const k = Math.min(w, h) * a * 0.5; return `M${f(k)} 0Q0 0 0 ${f(k)}V${f(h - k)}Q0 ${f(h)} ${f(k)} ${f(h)}M${f(w - k)} 0Q${f(w)} 0 ${f(w)} ${f(k)}V${f(h - k)}Q${f(w)} ${f(h)} ${f(w - k)} ${f(h)}` }, pad: [0.02, 0.06, 0.02, 0.06] },
   brace: { name: 'Curly bracket', open: 1, thin: 1, adj: 50, says: 'Where its tip is', d: (w, h, a) => { const y = h * Math.max(0.1, Math.min(0.9, a)), m = w / 2, r = Math.min(w / 2, y / 2, (h - y) / 2); return `M${f(w)} 0Q${f(m)} 0 ${f(m)} ${f(r)}V${f(y - r)}Q${f(m)} ${f(y)} 0 ${f(y)}Q${f(m)} ${f(y)} ${f(m)} ${f(y + r)}V${f(h - r)}Q${f(m)} ${f(h)} ${f(w)} ${f(h)}` } },
 }
+/* outlines drawn by hand or made from several shapes: data-path, in hundredths of the size. They are not offered in the lists of shapes */
+const OWN = 'M4 60C10 10 40 0 52 34C62 64 84 60 96 22'
+SHAPES.free = { name: 'Your own shape', own: 1, d: (w, h, a, n, path) => scaledPath(path || HEART, w, h), pad: [0.12, 0.12, 0.12, 0.12] }
+SHAPES.stroke = { name: 'Drawn line', own: 1, open: 1, d: (w, h, a, n, path) => scaledPath(path || OWN, w, h) }
+/* where the yellow handle of a shape sits: on what its own setting changes. a: from 0 to 1 */
+const less = Math.min
+export const GRIP = {
+  box: (w, h, a) => [(a * less(w, h)) / 2, 0], round: (w, h, a) => [(a * less(w, h)) / 2, 0], tri: (w, h, a) => [w * a, 0], slant: (w, h, a) => [less(w * 0.9, h * a * 2), 0], trap: (w, h, a) => [less(w / 2, w * a * 0.9), 0], hexagon: (w, h, a) => [w * a * 0.5, 0], octagon: (w, h, a) => [less(w, h) * a * 0.5, 0],
+  star: (w, h, a, n) => inmost('star', w, h, a, n), burst: (w, h, a, n) => inmost('burst', w, h, a, n), cross: (w, h, a) => [Math.max(0, (w - less(w, h) * (0.02 + a * 0.9)) / 2), 0], start: (w, h, a) => [w - less(w * 0.9, h * a * 1.6), 0], chevron: (w, h, a) => [w - less(w * 0.45, h * a * 1.6), 0],
+  block: (w, h, a) => [w - less(w * 0.6, h * 0.55), (h * (1 - a)) / 2], twoway: (w, h, a) => [less(w * 0.4, h * 0.55), (h * (1 - a)) / 2], bubble: (w, h, a) => [Math.max(0, less(w, w * (0.12 + a * 0.76) + (a - 0.5) * w * 0.3)), h], can: (w, h, a) => [w / 2, 2 * less(h / 2, (h * a) / 2 + 1)], cube: (w, h, a) => [0, less(w, h) * a], sheet: (w, h, a) => [w - less(w, h) * a, 0],
+  hoop: (w, h, a) => [less(w, h) * Math.max(0.02, a * 0.5), h / 2], frame: (w, h, a) => [less(w, h) * Math.max(0.01, a * 0.5), h / 2], slice: (w, h, a) => [w / 2 + (Math.sin(a * 2 * Math.PI) * w) / 2, h / 2 - (Math.cos(a * 2 * Math.PI) * h) / 2], brackets: (w, h, a) => [less(w, h) * a * 0.5, 0], brace: (w, h, a) => [0, h * Math.max(0.1, less(0.9, a))],
+}
+function inmost(k, w, h, a, n) { const v = SHAPES[k].d(w, h, a, n).match(/-?[\d.]+/g).map(Number); return [v[2], v[3]] }
+export const LISTED = Object.keys(SHAPES).filter((k) => !SHAPES[k].own)
 /* the room for words, in dots */
 export const padOf = (kind, w, h) => { const [t, r, b, l] = SHAPES[kind]?.pad || [0, 0, 0, 0]; return [t * h + 6, r * w + 8, b * h + 6, l * w + 8].map(f).map((v) => v + 'px').join(' ') }
 /* the paths of a shape. o: { adj, n, weight, dash, line } */
-export function shaped(kind, w, h, { adj, n, weight = 0, dash = '' } = {}) { const S = SHAPES[kind] || SHAPES.box, a = Math.max(0, Math.min(100, adj ?? S.adj ?? 0)) / 100; return { d: S.d(w, h, a, n || S.points), inner: S.inner ? S.inner(w, h, a) : '', dash: weight ? dashes(dash, weight) : '', open: !!S.open } }
+export function shaped(kind, w, h, { adj, n, weight = 0, dash = '', path = '' } = {}) { const S = SHAPES[kind] || SHAPES.box, a = Math.max(0, Math.min(100, adj ?? S.adj ?? 0)) / 100; return { d: S.d(w, h, a, n || S.points, path), inner: S.inner ? S.inner(w, h, a) : '', dash: weight ? dashes(dash, weight) : '', open: !!S.open } }
 /* the inside of the picture of a shape. fade: { id, to, turn } for a fill that runs from one colour to another */
 export function face(kind, w, h, o = {}) {
   const D = shaped(kind, w, h, o), fill = D.open ? 'none' : o.fade ? `url(#${o.fade.id})` : 'var(--fm)', wt = f(o.weight || 0), line = o.line || (D.open ? 'var(--fm)' : 'none'), pen = `stroke="${wt ? line : 'none'}" stroke-width="${wt}" stroke-linejoin="round"${D.dash ? ` stroke-dasharray="${D.dash}"` : ''}${/(^| )0\.1 /.test(D.dash) ? ' stroke-linecap="round"' : ''}`
   const t = ((o.fade?.turn || 0) * Math.PI) / 180, g = o.fade ? `<defs><linearGradient id="${o.fade.id}" x1="${f(50 - Math.cos(t) * 50)}%" y1="${f(50 - Math.sin(t) * 50)}%" x2="${f(50 + Math.cos(t) * 50)}%" y2="${f(50 + Math.sin(t) * 50)}%"><stop offset="0" style="stop-color: var(--fm)"/><stop offset="1" style="stop-color: ${o.fade.to}"/></linearGradient></defs>` : ''
-  return `${g}<path fill="${fill}" fill-rule="evenodd"${o.solid < 100 && o.solid >= 0 ? ` fill-opacity="${o.solid / 100}"` : ''} ${pen} d="${D.d}"/>${D.inner ? `<path fill="none" ${wt ? pen : `stroke="color-mix(in srgb, var(--fm) 55%, #000)" stroke-width="2" stroke-opacity="0.45"`} d="${D.inner}"/>` : ''}`
+  return `${g}<path fill="${fill}" fill-rule="evenodd"${o.solid < 100 && o.solid >= 0 ? ` fill-opacity="${o.solid / 100}"` : ''} ${pen} d="${D.d}"/>${o.pic && !D.open ? `<image href="${o.pic}" width="${f(w)}" height="${f(h)}" preserveAspectRatio="${o.fit === 'stretch' ? 'none' : o.fit === 'whole' ? 'xMidYMid meet' : 'xMidYMid slice'}"${o.solid < 100 && o.solid >= 0 ? ` opacity="${o.solid / 100}"` : ''} style="clip-path: path(evenodd, '${D.d}')"/>${wt ? `<path fill="none" ${pen} d="${D.d}"/>` : ''}` : ''}${D.inner ? `<path fill="none" ${wt ? pen : `stroke="color-mix(in srgb, var(--fm) 55%, #000)" stroke-width="2" stroke-opacity="0.45"`} d="${D.inner}"/>` : ''}`
 }

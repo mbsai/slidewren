@@ -6,7 +6,7 @@ import { on, say, sorry } from './app.js'
 import { btn } from './panel.js'
 import { flying } from './logo.js'
 import { menu } from './sorter.js'
-import { keysBox } from './extras.js'
+import { keysBox } from './keyboard.js'
 import { inApp, PASS } from './service.mjs'
 import { latest, newer, SITE, RELEASES } from './update.mjs'
 

@@ -1,0 +1,4 @@
+The outlines of countries, states and provinces in Slidewren are made from Natural Earth, free vector map data in the public domain.
+https://www.naturalearthdata.com/about/terms-of-use/
+
+They were joined, thinned out and rounded for slides, so they are not fit for measuring or for finding the way. Borders are drawn in several versions, because not everybody draws them alike. None of them states an opinion.
