@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       tag: { description: Release, required: true, default: v1.2.0 }
-      mac: { description: Mac to use (the app needs an Apple chip), type: choice, options: [macos-15, macos-26], default: macos-15 }
+      mac: { description: "Mac to use (the app needs an Apple chip). GitHub often has none free, then test on a Mac at hand", type: choice, options: [none, macos-15, macos-26], default: none }
 permissions:
   contents: write # a release that is still a draft can only be read with this
 env: { GH_TOKEN: "${{ github.token }}", TAG: "${{ inputs.tag }}", GH_REPO: "${{ github.repository }}", PYTHONUTF8: "1", SHOTS: shots }
@@ -48,6 +48,7 @@ jobs:
           D=$(dirname "$(find "$PWD/z" -name chrome-sandbox | head -1)"); cat "$D/READ ME FIRST.txt"; sudo chown root:root "$D/chrome-sandbox"; sudo chmod 4755 "$D/chrome-sandbox" # as the note in it says
           xvfb-run -a -s "-screen 0 1440x900x24" python3 tests/packed.py "$(find "$PWD/z" -name slidewren -type f | head -1)" tests/files/two-columns.pdf
   mac:
+    if: inputs.mac != 'none'
     runs-on: ${{ inputs.mac }}
     steps:
       - uses: actions/checkout@v4
